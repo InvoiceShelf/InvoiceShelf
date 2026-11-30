@@ -343,13 +343,15 @@ class InvoiceService implements InvoicePdfDataProvider
             ],
         ]);
 
-        $templatePath = PdfTemplateUtils::resolveView('invoice', $invoiceTemplate, 'invoice1');
+        $template = PdfTemplateUtils::resolveTemplate('invoice', $invoiceTemplate, 'invoice1');
+        $templatePath = $template['view'];
+        $templateData = $template['data'];
 
         // `?preview` hands back the raw HTML instead of a rendered PDF.
         $wantsHtmlPreview = request()->has('preview');
 
         if ($wantsHtmlPreview) {
-            return view($templatePath);
+            return view($templatePath, $templateData);
         }
 
         $metadata = PdfMetadata::forDocument(
@@ -363,18 +365,25 @@ class InvoiceService implements InvoicePdfDataProvider
         // XML reaches all of them or none.
         $attachment = $this->pdfAttachments->forInvoice($invoice->company_id, $invoice->id);
 
-        if ($attachment === null) {
-            return Pdf::loadView($templatePath, $metadata);
-        }
+        $previousTemplateData = array_intersect_key(View::getShared(), $templateData);
+        View::share($templateData);
 
         try {
-            return Pdf::loadView($templatePath, $metadata, null, $attachment);
-        } catch (Throwable $exception) {
-            // A PDF service that rejects the attachment must not stop the
-            // invoice from being delivered: the ordinary PDF goes out instead.
-            report($exception);
+            if ($attachment === null) {
+                return Pdf::loadView($templatePath, $metadata);
+            }
 
-            return Pdf::loadView($templatePath, $metadata);
+            try {
+                return Pdf::loadView($templatePath, $metadata, null, $attachment);
+            } catch (Throwable $exception) {
+                // A PDF service that rejects the attachment must not stop the
+                // invoice from being delivered: the ordinary PDF goes out instead.
+                report($exception);
+
+                return Pdf::loadView($templatePath, $metadata);
+            }
+        } finally {
+            View::share($previousTemplateData + array_fill_keys(array_keys($templateData), null));
         }
     }
 

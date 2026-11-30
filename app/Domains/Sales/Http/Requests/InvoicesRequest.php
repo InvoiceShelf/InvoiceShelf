@@ -48,7 +48,7 @@ class InvoicesRequest extends FormRequest
             'sub_total' => 'numeric|required',
             'total' => 'numeric|max:999999999999|required',
             'tax' => 'required',
-            'template_name' => ['required', new PdfTemplateExists('invoice')],
+            'template_name' => ['required', new PdfTemplateExists('invoice', $this->route('invoice')?->template_name)],
             'payment_link' => ['nullable', 'string', 'max:'.InvoicePaymentLinks::MAX_LENGTH, new PaymentLink],
             'items' => 'required|array',
             'items.*' => 'required|max:255',

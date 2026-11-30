@@ -348,7 +348,8 @@ class ExtensionApi implements InvoiceShelfExtensionApi {
       children,
     }
 
-    const removeRoute = this.router.addRoute('admin', record)
+    const parent = record.meta?.isSuperAdmin ? 'administration' : 'admin'
+    const removeRoute = this.router.addRoute(parent, record)
     const tracked = extensionRegistry.trackTeardown(() => {
       removeRoute()
       this.pagePaths.delete(pathKey)

@@ -564,10 +564,8 @@ export const useInvoiceStore = defineStore('invoice', {
           if (templatesRes?.data?.invoiceTemplates?.length) {
             this.setTemplate(this.templates[0].name)
             const { currentUserSettings } = useUserStore()
-            if (currentUserSettings.default_invoice_template) {
-              this.newInvoice.template_name =
-                currentUserSettings.default_invoice_template
-            }
+            const preferred = this.templates.find((template) => template.name === currentUserSettings.default_invoice_template)
+            if (preferred) this.setTemplate(preferred.name)
           }
         }
       } catch {
