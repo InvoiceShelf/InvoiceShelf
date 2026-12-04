@@ -78,6 +78,10 @@ official Docker image with the `:latest` tag. Follow the
 [installation guide](https://docs.invoiceshelf.com/installation.html) for the
 complete setup and upgrade instructions.
 
+To deploy InvoiceShelf on your own server with [Appdonia](https://appdonia.com):
+
+[![Deploy on Appdonia](https://appdonia.com/images/badges/deploy-on-appdonia.svg)](https://appdonia.com/self-host/invoiceshelf)
+
 ### Preview: InvoiceShelf 3.x
 
 Use the preview only with disposable or backed-up data:
