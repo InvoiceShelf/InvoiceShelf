@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\CompanySetting;
 use App\Models\Customer;
 use App\Models\Invoice;
+use App\Rules\BelongsToCompany;
 use App\Support\DocumentTotals;
 use App\Support\MoneyConversion;
 use Illuminate\Foundation\Http\FormRequest;
@@ -34,6 +35,7 @@ class InvoicesRequest extends FormRequest
             ],
             'customer_id' => [
                 'required',
+                new BelongsToCompany('customers', $this->header('company')),
             ],
             'invoice_number' => [
                 'required',
@@ -65,6 +67,11 @@ class InvoicesRequest extends FormRequest
             'template_name' => [
                 'required',
             ],
+            'items.*.item_id' => ['nullable', new BelongsToCompany('items', $this->header('company'))],
+            'items.*.taxes' => ['sometimes', 'array'],
+            'items.*.taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
+            'taxes' => ['sometimes', 'array'],
+            'taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
             'items' => [
                 'required',
                 'array',

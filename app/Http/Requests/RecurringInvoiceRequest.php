@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\CompanySetting;
 use App\Models\Customer;
 use App\Models\RecurringInvoice;
+use App\Rules\BelongsToCompany;
 use App\Support\DocumentTotals;
 use App\Support\MoneyConversion;
 use Illuminate\Foundation\Http\FormRequest;
@@ -36,6 +37,7 @@ class RecurringInvoiceRequest extends FormRequest
             ],
             'customer_id' => [
                 'required',
+                new BelongsToCompany('customers', $this->header('company')),
             ],
             'exchange_rate' => [
                 'nullable',
@@ -78,6 +80,11 @@ class RecurringInvoiceRequest extends FormRequest
             'limit_date' => [
                 'required_if:limit_by,DATE',
             ],
+            'items.*.item_id' => ['nullable', new BelongsToCompany('items', $this->header('company'))],
+            'items.*.taxes' => ['sometimes', 'array'],
+            'items.*.taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
+            'taxes' => ['sometimes', 'array'],
+            'taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
             'items' => [
                 'required',
             ],

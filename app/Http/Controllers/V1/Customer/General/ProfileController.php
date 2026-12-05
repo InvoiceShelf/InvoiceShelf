@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\CustomerProfileRequest;
 use App\Http\Resources\Customer\CustomerResource;
 use App\Models\Company;
+use App\Support\SafeFileName;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -24,6 +25,7 @@ class ProfileController extends Controller
             $customer->clearMediaCollection('customer_avatar');
 
             $customer->addMediaFromRequest('customer_avatar')
+                ->usingFileName(SafeFileName::forUpload($request->file('customer_avatar')))
                 ->toMediaCollection('customer_avatar');
         }
 

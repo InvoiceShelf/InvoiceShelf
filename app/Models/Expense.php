@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SafeFileName;
 use App\Support\SafeOrderBy;
 use App\Traits\HasCustomFieldsTrait;
 use Carbon\Carbon;
@@ -245,7 +246,9 @@ class Expense extends Model implements HasMedia
         }
 
         if ($request->hasFile('attachment_receipt')) {
-            $expense->addMediaFromRequest('attachment_receipt')->toMediaCollection('receipts');
+            $expense->addMediaFromRequest('attachment_receipt')
+                ->usingFileName(SafeFileName::forUpload($request->file('attachment_receipt')))
+                ->toMediaCollection('receipts');
         }
 
         if ($request->customFields) {
@@ -272,7 +275,9 @@ class Expense extends Model implements HasMedia
         }
         if ($request->hasFile('attachment_receipt')) {
             $this->clearMediaCollection('receipts');
-            $this->addMediaFromRequest('attachment_receipt')->toMediaCollection('receipts');
+            $this->addMediaFromRequest('attachment_receipt')
+                ->usingFileName(SafeFileName::forUpload($request->file('attachment_receipt')))
+                ->toMediaCollection('receipts');
         }
 
         if ($request->customFields) {

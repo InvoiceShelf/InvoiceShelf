@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\CompanySetting;
+use App\Rules\BelongsToCompany;
 use App\Support\MoneyConversion;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -34,18 +35,21 @@ class ExpenseRequest extends FormRequest
             ],
             'expense_category_id' => [
                 'required',
+                new BelongsToCompany('expense_categories', $this->header('company')),
             ],
             'exchange_rate' => [
                 'nullable',
             ],
             'payment_method_id' => [
                 'nullable',
+                new BelongsToCompany('payment_methods', $this->header('company')),
             ],
             'amount' => [
                 'required',
             ],
             'customer_id' => [
                 'nullable',
+                new BelongsToCompany('customers', $this->header('company')),
             ],
             'notes' => [
                 'nullable',
