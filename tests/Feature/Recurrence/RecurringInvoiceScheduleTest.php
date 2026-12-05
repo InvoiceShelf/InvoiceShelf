@@ -178,3 +178,87 @@ test('a daily invoice at a time the clocks repeat is sent once that day', functi
     expect(Invoice::query()->where('recurring_invoice_id', $schedule->id)->count())->toBe(1)
         ->and($schedule->fresh()->next_invoice_at)->toBe('2026-10-26 01:30:00');
 });
+
+test('every 2 weeks previews and generates invoices every 14 days from the start date', function () {
+    Carbon::setTestNow('2026-10-24 12:00:00');
+
+    $this->getJson('/api/v1/recurring-invoice-frequency?frequency=@every 14d&starts_at=2026-10-26')
+        ->assertOk()
+        ->assertJsonPath('next_invoice_at', '2026-11-08 23:00:00')
+        ->assertJsonPath('upcoming', ['2026-11-09', '2026-11-23', '2026-12-07', '2026-12-21', '2027-01-04']);
+
+    $schedule = scheduledInvoice($this->companyId, [
+        'frequency' => '0 0 1 * *',
+        'starts_at' => '2026-10-26 00:00:00',
+        'next_invoice_at' => '2026-10-31 23:00:00',
+    ]);
+
+    $this->putJson('/api/v1/recurring-invoices/'.$schedule->id, recurringInvoicePayload($schedule, [
+        'frequency' => '@every 14d',
+        'starts_at' => '2026-10-26',
+    ]))->assertSuccessful();
+
+    expect($schedule->fresh()->next_invoice_at)->toBe('2026-11-08 23:00:00');
+
+    foreach (['2026-11-09', '2026-11-23', '2026-12-07', '2026-12-21', '2027-01-04'] as $expectedDate) {
+        Carbon::setTestNow($expectedDate.' 08:00:00');
+        artisan('recurring-invoices:generate')->assertSuccessful();
+    }
+
+    expect(Invoice::query()->where('recurring_invoice_id', $schedule->id)->orderBy('invoice_date')->pluck('invoice_date')->all())
+        ->toBe(['2026-11-09', '2026-11-23', '2026-12-07', '2026-12-21', '2027-01-04']);
+});
+
+test('a missed every 2 weeks schedule sends one invoice for the latest 14-day step', function () {
+    // Scheduled for 2026-10-26 midnight in Skopje (2026-10-25 23:00 UTC).
+    $schedule = scheduledInvoice($this->companyId, [
+        'frequency' => '@every 14d',
+        'starts_at' => '2026-10-12 00:00:00',
+        'next_invoice_at' => '2026-10-25 23:00:00',
+    ]);
+
+    Carbon::setTestNow('2026-11-30 12:00:00');
+    artisan('recurring-invoices:generate')->assertSuccessful();
+
+    $invoices = Invoice::query()->where('recurring_invoice_id', $schedule->id)->get();
+
+    expect($invoices)->toHaveCount(1)
+        ->and($invoices->first()->invoice_date)->toBe('2026-11-23')
+        ->and($schedule->fresh()->next_invoice_at)->toBe('2026-12-06 23:00:00');
+});
+
+test('resuming a paused every 2 weeks schedule keeps today without losing a day', function () {
+    $schedule = scheduledInvoice($this->companyId, [
+        'frequency' => '@every 14d',
+        'status' => RecurringInvoice::ON_HOLD,
+        'next_invoice_at' => '2026-05-01 22:00:00',
+    ]);
+
+    $this->postJson('/api/v1/recurring-invoices/'.$schedule->id.'/actions', ['action' => 'resume'])
+        ->assertSuccessful()
+        ->assertJsonPath('data.next_invoice_at', '2026-06-14 22:00:00');
+
+    artisan('recurring-invoices:generate')->assertSuccessful();
+
+    expect(Invoice::query()->where('recurring_invoice_id', $schedule->id)->sole()->invoice_date)->toBe('2026-06-15')
+        ->and($schedule->fresh()->next_invoice_at)->toBe('2026-06-28 22:00:00');
+});
+
+test('the interval frequency migration converts old step-cron presets and keeps other frequencies', function () {
+    $biweeklyInvoice = scheduledInvoice($this->companyId, ['frequency' => '0 0 */14 * *']);
+    $fifteenDayInvoice = scheduledInvoice($this->companyId, ['frequency' => '0 5 */15 * *']);
+    $monthlyInvoice = scheduledInvoice($this->companyId, ['frequency' => '0 0 1 * *']);
+
+    $migration = require base_path('database/migrations/2026_12_05_103204_convert_interval_recurrence_frequencies.php');
+    $migration->up();
+
+    expect($biweeklyInvoice->fresh()->frequency)->toBe('@every 14d')
+        ->and($fifteenDayInvoice->fresh()->frequency)->toBe('@every 15d')
+        ->and($monthlyInvoice->fresh()->frequency)->toBe('0 0 1 * *');
+
+    $migration->down();
+
+    expect($biweeklyInvoice->fresh()->frequency)->toBe('0 0 */14 * *')
+        ->and($fifteenDayInvoice->fresh()->frequency)->toBe('0 5 */15 * *')
+        ->and($monthlyInvoice->fresh()->frequency)->toBe('0 0 1 * *');
+});

@@ -19,8 +19,8 @@ export interface FrequencyPresetOptions {
 type Translate = (key: string) => string
 
 /**
- * The frequencies a schedule offers, as cron expressions, ending with
- * the custom entry.
+ * The frequencies a schedule offers (cron expressions and `@every Nd` day
+ * intervals), ending with the custom entry.
  */
 export function frequencyPresets(
   t: Translate,
@@ -29,7 +29,7 @@ export function frequencyPresets(
   return [
     // Common business intervals
     { label: t('recurring_invoices.frequency.every_week'), value: '0 0 * * 0' },
-    { label: t('recurring_invoices.frequency.every_2_weeks'), value: '0 0 */14 * *' },
+    { label: t('recurring_invoices.frequency.every_2_weeks'), value: '@every 14d' },
     { label: t('recurring_invoices.frequency.every_month'), value: '0 0 1 * *' },
     { label: t('recurring_invoices.frequency.every_2_months'), value: '0 0 1 */2 *' },
     { label: t('recurring_invoices.frequency.every_quarter'), value: '0 0 1 */3 *' },
@@ -37,7 +37,7 @@ export function frequencyPresets(
     { label: t('recurring_invoices.frequency.every_year'), value: '0 0 1 1 *' },
     // Less common intervals
     { label: t('recurring_invoices.frequency.every_day'), value: '0 0 * * *' },
-    { label: t('recurring_invoices.frequency.every_15_days_at_midnight'), value: '0 5 */15 * *' },
+    { label: t('recurring_invoices.frequency.every_15_days_at_midnight'), value: '@every 15d' },
     ...(subDaily
       ? [
           { label: t('recurring_invoices.frequency.every_hour'), value: '0 * * * *' },

@@ -15,6 +15,16 @@ class RecurrenceFrequencyRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('inclusive')) {
+            $parsed = filter_var($this->input('inclusive'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($parsed !== null) {
+                $this->merge(['inclusive' => $parsed]);
+            }
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      */
@@ -23,6 +33,7 @@ class RecurrenceFrequencyRequest extends FormRequest
         return [
             'frequency' => ['required', 'string', new CronFrequency],
             'starts_at' => ['nullable', 'date'],
+            'inclusive' => ['sometimes', 'boolean'],
         ];
     }
 }
