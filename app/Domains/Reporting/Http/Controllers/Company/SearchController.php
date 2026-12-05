@@ -50,13 +50,11 @@ class SearchController extends Controller
     }
 
     /**
-     * Accounts whose email contains the given fragment.
+     * Members of the active company whose email contains the given fragment.
      *
-     * KNOWN DEFECT, reproduced deliberately: the lookup is not scoped to a
-     * company. It backs the invite flow, which has to be able to find an
-     * account that has no membership here yet, so it reads across the whole
-     * installation and discloses the existence and name of accounts belonging
-     * to other tenants. The only gate is the right to create a member.
+     * Accounts of other companies stay out: this used to read across the whole
+     * installation and disclosed the name, email and phone of other tenants'
+     * users to any company owner.
      */
     public function users(Request $request)
     {
@@ -64,6 +62,7 @@ class SearchController extends Controller
 
         return response()->json([
             'users' => User::query()
+                ->whereCompany()
                 ->whereEmail($request->email)
                 ->latest()
                 ->paginate(10),
