@@ -28,7 +28,7 @@ import type { DocumentFormData } from './use-document-calculations'
 
 interface Props {
   store: Record<string, unknown> & {
-    templates: Array<{ name: string; path?: string }>
+    templates: Array<{ name: string; label?: string; path?: string }>
   }
   storeProp: string
   isMarkAsDefault?: boolean
@@ -46,7 +46,8 @@ const formData = computed<DocumentFormData>(() => {
 })
 
 const templateName = computed<string>(() => {
-  return formData.value.template_name ?? ''
+  const name = formData.value.template_name ?? ''
+  return props.store.templates.find((template) => template.name === name)?.label ?? name
 })
 
 function openTemplateModal(): void {

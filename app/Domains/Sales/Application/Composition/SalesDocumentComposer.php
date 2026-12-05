@@ -745,7 +745,7 @@ class SalesDocumentComposer
 
         $preferred = $user?->getSettings(["default_{$kind}_template"])->get("default_{$kind}_template");
 
-        return $preferred ?: ($available[0] ?? null);
+        return in_array($preferred, $available, true) ? $preferred : ($available[0] ?? null);
     }
 
     /**

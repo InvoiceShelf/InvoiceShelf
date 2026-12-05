@@ -16,11 +16,15 @@ use Illuminate\Contracts\Validation\ValidationRule;
  */
 class PdfTemplateExists implements ValidationRule
 {
-    public function __construct(private readonly string $templateType) {}
+    public function __construct(private readonly string $templateType, private readonly ?string $current = null) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! is_string($value) || $value === '') {
+            return;
+        }
+
+        if ($value === $this->current && PdfTemplateUtils::contributedTemplate($this->templateType, $value)) {
             return;
         }
 

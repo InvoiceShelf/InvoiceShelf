@@ -26,6 +26,7 @@ const AdminMcpView = () => import('./views/settings/AdminMcpView.vue')
 export const adminRoutes: RouteRecordRaw[] = [
   {
     path: '/admin/administration',
+    name: 'administration',
     component: CompanyLayout,
     meta: {
       requiresAuth: true,

@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
+use InvoiceShelf\Modules\Registry;
 
 class PdfTemplateUtils
 {
@@ -105,7 +106,48 @@ class PdfTemplateUtils
             ];
         }
 
+        foreach (self::sources() as $source) {
+            foreach ($source->templates($templateType, $imageFormat) as $template) {
+                $formatted[$template['name']] ??= $template;
+            }
+            $preferred = $source->preferred($templateType);
+            if ($preferred !== null && isset($formatted[$preferred])) {
+                $formatted = [$preferred => $formatted[$preferred]] + $formatted;
+            }
+        }
+
         return array_values($formatted);
+    }
+
+    /** @return iterable<PdfTemplateSource> */
+    private static function sources(): iterable
+    {
+        foreach (Registry::$drivers[PdfTemplateSource::DRIVER_TYPE] ?? [] as $metadata) {
+            $class = $metadata['class'];
+            if (is_subclass_of($class, PdfTemplateSource::class)) {
+                yield app($class);
+            }
+        }
+    }
+
+    /** @return array{view: string, data: array<string, mixed>}|null */
+    public static function contributedTemplate(string $type, string $name): ?array
+    {
+        foreach (self::sources() as $source) {
+            $template = $source->resolve($type, $name);
+            if ($template !== null) {
+                return $template;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array{view: string, data: array<string, mixed>} */
+    public static function resolveTemplate(string $type, ?string $name, string $fallback): array
+    {
+        return ($name !== null ? self::contributedTemplate($type, $name) : null)
+            ?? ['view' => self::resolveView($type, $name, $fallback), 'data' => []];
     }
 
     /**
