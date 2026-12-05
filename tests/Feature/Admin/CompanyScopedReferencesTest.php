@@ -1,18 +1,19 @@
 <?php
 
 use App\Models\Company;
-use App\Models\User;
-use App\Models\Item;
-use App\Models\Unit;
 use App\Models\Customer;
-use App\Models\Expense;
-use App\Models\ExpenseCategory;
-use App\Models\PaymentMethod;
 use App\Models\Estimate;
 use App\Models\EstimateItem;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Models\Item;
+use App\Models\Payment;
+use App\Models\PaymentMethod;
 use App\Models\TaxType;
+use App\Models\Unit;
+use App\Models\User;
 use App\Support\SafeFileName;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
@@ -118,7 +119,7 @@ test('an expense cannot name another company\'s customer, category or payment me
 test('a payment cannot use another company\'s payment method', function () {
     $customer = Customer::factory()->create(['company_id' => $this->mine->id]);
 
-    postJson('/api/v1/payments', \App\Models\Payment::factory()->raw([
+    postJson('/api/v1/payments', Payment::factory()->raw([
         'customer_id' => $customer->id,
         'payment_method_id' => PaymentMethod::factory()->create(['company_id' => $this->theirs->id])->id,
     ]))->assertUnprocessable()->assertJsonValidationErrors('payment_method_id');
