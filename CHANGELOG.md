@@ -7,6 +7,23 @@ section beneath it is what CI publishes to the updater — see
 Releases before 2.4.0 are on GitHub:
 https://github.com/InvoiceShelf/InvoiceShelf/releases
 
+## 2.4.9 - 2026-12-05
+
+A security release with three fixes for installs that hold more than one company or let untrusted members upload an avatar. **Upgrade every 2.x install.**
+
+### Security
+
+- A request could name another company's records by id: an invoice, estimate or recurring invoice billed to another company's customer, an expense with another company's customer, category or payment method, a document line with another company's item or tax type, an item with another company's unit. The record was stored on the document and shown back in full, so any member who could create documents could read the customers of every other company on the installation. Every such id must now belong to the active company. GHSA-mr8h, GHSA-726c (#1013)
+- The user search behind adding a member searched every user on the installation by email, so the owner of any company could look up the name, email and phone of users in other companies. It now searches only the members of the active company. GHSA-h858 (#1013)
+- An avatar whose content looked like an image but whose name ended in `.html` passed the upload check and was stored under that name, so it was served from your own domain as a page that ran script. Uploaded avatars and expense receipts are now stored under the extension of what the file is, and a name that a browser would run as a page (`.html`, `.svg`, `.js`, `.php` and the like) is never kept. GHSA-fh4r (#1013)
+
+### Upgrade notes
+
+- No migrations.
+- Documents that already point at another company's records keep them. Files already uploaded keep their names.
+
+Docker: `invoiceshelf/invoiceshelf:2.4.9` (also `:2.4`, `:2` and `:latest`).
+
 ## 2.4.8 - 2026-11-22
 
 A security release with two fixes for installs that hold more than one company, and a fix to amounts due after a payment is deleted.
