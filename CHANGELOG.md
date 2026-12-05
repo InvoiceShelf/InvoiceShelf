@@ -7,6 +7,25 @@ section beneath it is what CI publishes to the updater — see
 The 2.x line has its own CHANGELOG.md on the `2.x` branch. Releases are also on
 GitHub: https://github.com/InvoiceShelf/InvoiceShelf/releases
 
+## 3.0.0-alpha.18 - 2026-12-05
+
+Security release. It fixes three issues for installs that hold more than one company or let untrusted members upload an avatar.
+
+⚠️ **Pre-release, not for production.** Back up your database before upgrading and use this release for evaluation and testing only.
+
+### Security
+
+- A request could name another company's records by id: an invoice, estimate or recurring invoice billed to another company's customer, an expense with another company's customer, category or payment method, a payment with another company's payment method, a document line with another company's item or tax type, an item with another company's unit. The record was stored on the document and shown back in full, so any member who could create documents could read the customers of every other company on the installation. Every such id must now belong to the active company. GHSA-mr8h, GHSA-726c (#1012)
+- The user search behind adding a member searched every user on the installation by email, so the owner of any company could look up the name, email and phone of users in other companies. It now searches only the members of the active company. GHSA-h858 (#1012)
+- An avatar whose content looked like an image but whose name ended in `.html` passed the upload check and was stored under that name, so it was served from your own domain as a page that ran script. Uploaded avatars, expense receipts and purchase attachments are now stored under the extension of what the file is, and a name that a browser would run as a page (`.html`, `.svg`, `.js`, `.php` and the like) is never kept. GHSA-fh4r (#1012)
+
+### Upgrade notes
+
+- No migrations.
+- Documents that already point at another company's records keep them. Files already uploaded keep their names.
+
+Docker: `invoiceshelf/invoiceshelf:3.0.0-alpha.18` or `ghcr.io/invoiceshelf/invoiceshelf:3.0.0-alpha.18` (also `:next`).
+
 ## 3.0.0-alpha.17 - 2026-11-22
 
 Seventeenth public alpha of InvoiceShelf 3.0. Existing users can sign in through an OpenID Connect identity provider, on the web and in the mobile app, and two security issues are fixed for installs that hold more than one company.
