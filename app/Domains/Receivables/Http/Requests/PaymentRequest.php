@@ -6,6 +6,7 @@ use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
 use App\Domains\Receivables\Application\Composition\PaymentAttributes;
+use App\Rules\BelongsToCompany;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -51,7 +52,7 @@ class PaymentRequest extends FormRequest
             'allocations' => ['sometimes', 'array'],
             'allocations.*.invoice_id' => ['required', 'integer', 'distinct'],
             'allocations.*.amount' => ['required', 'integer', 'min:1'],
-            'payment_method_id' => ['nullable'],
+            'payment_method_id' => ['nullable', new BelongsToCompany('payment_methods', $this->header('company'))],
             'notes' => ['nullable'],
             ...$this->customFieldRules(),
         ];

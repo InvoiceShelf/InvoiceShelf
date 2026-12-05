@@ -11,6 +11,7 @@ use App\Domains\Purchases\Http\Requests\UploadExpenseReceiptRequest;
 use App\Domains\Purchases\Http\Resources\ExpenseResource;
 use App\Domains\Purchases\Models\Expense;
 use App\Platform\Http\Controller;
+use App\Support\Media\SafeFileName;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Silber\Bouncer\BouncerFacade;
@@ -195,7 +196,7 @@ class ExpensesController extends Controller
             return null;
         }
 
-        return new PendingExpenseReceipt($upload->getPathname(), $upload->getClientOriginalName());
+        return new PendingExpenseReceipt($upload->getPathname(), SafeFileName::forUpload($upload));
     }
 
     /**
