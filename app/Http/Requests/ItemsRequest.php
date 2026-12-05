@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\BelongsToCompany;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ItemsRequest extends FormRequest
@@ -28,6 +29,7 @@ class ItemsRequest extends FormRequest
             ],
             'unit_id' => [
                 'nullable',
+                new BelongsToCompany('units', $this->header('company')),
             ],
             'description' => [
                 'nullable',

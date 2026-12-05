@@ -18,7 +18,9 @@ class SearchUsersController extends Controller
     {
         $this->authorize('create', User::class);
 
-        $users = User::whereEmail($request->email)
+        // Members of the active company only: other companies' users stay out.
+        $users = User::whereCompany()
+            ->whereEmail($request->email)
             ->latest()
             ->paginate(10);
 
