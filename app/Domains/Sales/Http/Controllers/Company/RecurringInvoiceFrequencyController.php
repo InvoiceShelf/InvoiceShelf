@@ -28,6 +28,7 @@ class RecurringInvoiceFrequencyController extends Controller
             $request->validated('frequency'),
             $request->validated('starts_at') ?? now(),
             $timezone,
+            inclusive: $request->boolean('inclusive'),
         );
 
         return response()->json([

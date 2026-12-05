@@ -7,9 +7,9 @@ namespace App\Support\Recurrence;
  * recurring bill or expense.
  *
  * Every schedule carries the same columns: `company_id`, `frequency` (a cron
- * expression), `starts_at`, `status` (ACTIVE, ON_HOLD or COMPLETED),
- * `limit_by` (NONE, COUNT or DATE) with `limit_count` and `limit_date`, and a
- * next-run column that each schedule names.
+ * expression or `@every <N>d` day interval), `starts_at`, `status` (ACTIVE,
+ * ON_HOLD or COMPLETED), `limit_by` (NONE, COUNT or DATE) with `limit_count`
+ * and `limit_date`, and a next-run column that each schedule names.
  */
 interface RecurringSchedule
 {

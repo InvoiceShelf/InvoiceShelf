@@ -441,3 +441,27 @@ test('a daily expense makes one record a day through both clock changes', functi
         ->and($dates->contains('2026-10-25'))->toBeTrue()
         ->and($schedule->occurrences()->count())->toBe(215);
 });
+
+test('every 2 weeks bills and expenses run on the start date and every 14 days after', function () {
+    $this->getJson('/api/v1/recurring-invoice-frequency?frequency=@every 14d&starts_at=2026-09-01&inclusive=true')
+        ->assertOk()
+        ->assertJsonPath('upcoming', ['2026-09-01', '2026-09-15', '2026-09-29', '2026-10-13', '2026-10-27']);
+
+    $created = $this->postJson('/api/v1/recurring-costs', recurringBillPayload($this, [
+        'frequency' => '@every 14d',
+        'starts_at' => '2026-09-01',
+    ]))->assertSuccessful();
+
+    expect($created->json('data.next_run_at'))->toBe('2026-09-01 00:00:00');
+
+    $schedule = overdueSchedule($this, [
+        'frequency' => '@every 14d',
+        'starts_at' => '2026-06-15',
+    ], '2026-05-01 00:00:00');
+
+    artisan('recurring-costs:generate')->assertSuccessful();
+
+    expect(Bill::query()->orderBy('document_date')->pluck('document_date')->all())
+        ->toBe(['2026-05-01', '2026-05-15', '2026-05-29', '2026-06-12'])
+        ->and($schedule->fresh()->next_run_at)->toBe('2026-06-26 00:00:00');
+});

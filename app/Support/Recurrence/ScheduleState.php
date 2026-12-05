@@ -28,7 +28,7 @@ final class ScheduleState
         $startOfToday = CarbonImmutable::now($timezone)->startOfDay();
 
         if ($schedule->{$column} === null || CarbonImmutable::parse($schedule->{$column})->lessThan($startOfToday)) {
-            $schedule->{$column} = Cadence::next($schedule->frequency, $startOfToday->subSecond(), $timezone)->format('Y-m-d H:i:s');
+            $schedule->{$column} = Cadence::onOrAfter($schedule->frequency, $startOfToday, $timezone)->format('Y-m-d H:i:s');
         }
     }
 

@@ -205,7 +205,7 @@ final class RecurrenceRunner
      */
     private function latestDue(string $frequency, CarbonImmutable $due, string $timezone): CarbonImmutable
     {
-        $latest = Cadence::latestAtOrBefore($frequency, $this->now(), $timezone);
+        $latest = Cadence::latestAtOrBefore($frequency, $this->now(), $timezone, $due);
 
         return $latest->greaterThan($due) ? $latest : $due;
     }

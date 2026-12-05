@@ -4,6 +4,7 @@ import { API } from '../endpoints'
 export interface RecurrencePreviewParams {
   frequency: string
   starts_at?: string
+  inclusive?: boolean | number
 }
 
 /** When a schedule would run: the first run and the few after it. */

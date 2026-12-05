@@ -13,11 +13,17 @@ beforeEach(fn () => config(['app.timezone' => 'UTC']));
 /**
  * @return list<string>
  */
-function upcomingLocal(string $frequency, string $after, string $timezone, int $count, string $format = 'Y-m-d'): array
-{
+function upcomingLocal(
+    string $frequency,
+    string $after,
+    string $timezone,
+    int $count,
+    string $format = 'Y-m-d',
+    bool $inclusive = false,
+): array {
     return array_map(
         fn (CarbonImmutable $moment) => $moment->setTimezone($timezone)->format($format),
-        Cadence::upcoming($frequency, $after, $timezone, $count),
+        Cadence::upcoming($frequency, $after, $timezone, $count, $inclusive),
     );
 }
 
@@ -70,4 +76,50 @@ test('the preview lists the requested number of runs in order', function () {
 
     expect($runs)->toHaveCount(5)
         ->and(collect($runs)->map->format('Y-m-d')->all())->toBe(['2026-06-22', '2026-06-29', '2026-07-06', '2026-07-13', '2026-07-20']);
+});
+
+test('day-interval expressions validate positive day counts within bounds', function () {
+    expect(Cadence::isValid('@every 14d'))->toBeTrue()
+        ->and(Cadence::isValid('@every 15d'))->toBeTrue()
+        ->and(Cadence::isValid('@every 1d'))->toBeTrue()
+        ->and(Cadence::isValid('@every 3650d'))->toBeTrue()
+        ->and(Cadence::isValid('@every 0d'))->toBeFalse()
+        ->and(Cadence::isValid('@every 014d'))->toBeFalse()
+        ->and(Cadence::isValid('@every -14d'))->toBeFalse()
+        ->and(Cadence::isValid('@every 3651d'))->toBeFalse()
+        ->and(Cadence::isValid('@every 14w'))->toBeFalse();
+});
+
+test('every 2 weeks repeats every 14 days across month and year boundaries', function () {
+    expect(upcomingLocal('@every 14d', '2026-10-26', 'UTC', 5))
+        ->toBe(['2026-11-09', '2026-11-23', '2026-12-07', '2026-12-21', '2027-01-04'])
+        ->and(upcomingLocal('@every 15d', '2026-01-20', 'UTC', 4))
+        ->toBe(['2026-02-04', '2026-02-19', '2026-03-06', '2026-03-21']);
+});
+
+test('an inclusive preview starts on the start date itself', function () {
+    expect(upcomingLocal('@every 14d', '2026-10-26', 'UTC', 4, inclusive: true))
+        ->toBe(['2026-10-26', '2026-11-09', '2026-11-23', '2026-12-07'])
+        ->and(upcomingLocal('0 0 1 * *', '2026-09-01', 'UTC', 3, inclusive: true))
+        ->toBe(['2026-09-01', '2026-10-01', '2026-11-01']);
+});
+
+test('onOrAfter stays on midnight today or moves to the next interval when past midnight', function () {
+    expect(Cadence::onOrAfter('@every 14d', '2026-10-26', 'UTC')->format('Y-m-d H:i'))->toBe('2026-10-26 00:00')
+        ->and(Cadence::onOrAfter('@every 14d', '2026-10-26 12:30:00', 'UTC')->format('Y-m-d H:i'))->toBe('2026-11-09 00:00');
+});
+
+test('day-interval runs stay at company midnight across daylight saving changes', function () {
+    // 12 October is CEST (UTC+2); 26 October is CET (UTC+1).
+    expect(upcomingLocal('@every 14d', '2026-10-12', 'Europe/Skopje', 2, 'Y-m-d H:i'))
+        ->toBe(['2026-10-26 00:00', '2026-11-09 00:00'])
+        ->and(Cadence::next('@every 14d', '2026-10-12', 'Europe/Skopje')->format('Y-m-d H:i'))
+        ->toBe('2026-10-25 23:00');
+});
+
+test('latestAtOrBefore steps day-interval frequencies from the anchor', function () {
+    expect(Cadence::latestAtOrBefore('@every 14d', '2026-11-30 12:00:00', 'UTC', '2026-10-26')->format('Y-m-d H:i'))
+        ->toBe('2026-11-23 00:00')
+        ->and(Cadence::latestAtOrBefore('@every 14d', '2026-11-23 00:00:00', 'UTC', '2026-10-26')->format('Y-m-d H:i'))
+        ->toBe('2026-11-23 00:00');
 });
