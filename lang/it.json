@@ -2407,6 +2407,8 @@
   "pdf_payment_number": "Numero di pagamento",
   "pdf_payment_mode": "Modalità di Pagamento",
   "pdf_payment_amount_received_label": "Importo Ricevuto",
+  "pdf_payment_applied_label": "Applied",
+  "pdf_payment_unapplied_credit_label": "Unapplied Credit",
   "pdf_expense_report_label": "RELAZIONE SPESE",
   "pdf_total_expenses_label": "TOTALE SPESE",
   "pdf_profit_loss_label": "RELAZIONE PROFITTO E PERDITE",

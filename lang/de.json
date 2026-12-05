@@ -2407,6 +2407,8 @@
   "pdf_payment_number": "Zahlungsnummer",
   "pdf_payment_mode": "Zahlungsart",
   "pdf_payment_amount_received_label": "Betrag erhalten",
+  "pdf_payment_applied_label": "Applied",
+  "pdf_payment_unapplied_credit_label": "Unapplied Credit",
   "pdf_expense_report_label": "Ausgaben Bericht",
   "pdf_total_expenses_label": "Gesamtausgaben",
   "pdf_profit_loss_label": "Gewinn & Verlust Bericht",
