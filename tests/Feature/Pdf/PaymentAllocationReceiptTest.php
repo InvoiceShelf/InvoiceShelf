@@ -49,5 +49,8 @@ test('payment receipt lists every allocated invoice and remaining credit', funct
     expect($html)
         ->toContain('INV-ALLOCATION-ONE')
         ->toContain('INV-ALLOCATION-TWO')
-        ->toContain(__('unapplied_credit'));
+        ->toContain('>Applied<')
+        ->toContain('>Unapplied Credit<')
+        ->not->toContain('customers.applied')
+        ->not->toContain('unapplied_credit');
 });
