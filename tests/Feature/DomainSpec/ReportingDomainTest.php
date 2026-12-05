@@ -117,7 +117,7 @@ it('empties the dashboard recent lists by ability while always returning totals'
     expect((int) $limited['total_amount_due'])->toBe(1400);
 });
 
-it('searches users by email across the whole installation', function () {
+it('searches users by email only among the members of the active company', function () {
     $countryId = DB::table('countries')->value('id');
     $eur = DB::table('currencies')->where('code', 'EUR')->value('id');
     $second = postJson('/api/v1/companies', [
@@ -128,7 +128,8 @@ it('searches users by email across the whole installation', function () {
         'password' => 'secret123', 'companies' => [['id' => $second['id'], 'role' => 'owner']]])
         ->assertSuccessful();
 
-    $found = collect(getJson('/api/v1/search/user?email=elsewhere')->assertOk()->json('users.data'))
-        ->pluck('email');
-    expect($found)->toContain('foreign@elsewhere.test');
+    expect(getJson('/api/v1/search/user?email=elsewhere')->assertOk()->json('users.data'))->toBe([]);
+
+    $own = collect(getJson('/api/v1/search/user?email=invoiceshelf')->assertOk()->json('users.data'))->pluck('email');
+    expect($own)->not->toBeEmpty()->not->toContain('foreign@elsewhere.test');
 });

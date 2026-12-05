@@ -19,7 +19,7 @@ class PurchaseAttachmentService
         PurchaseInputs::ensure($document->status !== 'VOID', 'file', 'purchase_void_document_attachment');
 
         $media = $document->addMedia($file)
-            ->usingFileName(SafeFileName::from($file->getClientOriginalName()))
+            ->usingFileName(SafeFileName::forUpload($file))
             ->toMediaCollection('purchase_documents');
 
         return $media;

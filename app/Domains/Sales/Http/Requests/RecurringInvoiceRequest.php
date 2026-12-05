@@ -6,6 +6,7 @@ use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
 use App\Domains\Sales\Models\RecurringInvoice;
+use App\Rules\BelongsToCompany;
 use App\Rules\CronFrequency;
 use App\Support\DocumentTotals;
 use App\Support\MoneyConversion;
@@ -122,13 +123,17 @@ class RecurringInvoiceRequest extends FormRequest
             'items.*.description' => [
                 'nullable',
             ],
+            'items.*.item_id' => ['nullable', new BelongsToCompany('items', $this->header('company'))],
+            'items.*.taxes' => ['sometimes', 'array'],
+            'items.*.taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
+            'taxes' => ['sometimes', 'array'],
+            'taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
         ];
 
         // A contact billed in some other currency than the company's turns the
-        // otherwise optional rate into a hard requirement. The contact is
-        // looked up by bare id, so one belonging to another company answers
-        // here just the same.
-        $contact = Customer::find($this->customer_id);
+        // otherwise optional rate into a hard requirement. Only the company's
+        // own contacts count; customer_id refuses any other.
+        $contact = Customer::query()->where('company_id', $this->header('company'))->find($this->customer_id);
 
         if ($contact && $homeCurrency && (string) $contact->currency_id !== $homeCurrency) {
             $rules['exchange_rate'] = [

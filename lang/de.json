@@ -1060,6 +1060,7 @@
     "module_not_purchased": "Modul noch nicht erworben",
     "module_not_found": "Modul nicht gefunden",
     "runtime_missing": "Die Moduldateien fehlen. Installieren Sie das Modul erneut, bevor Sie es aktivieren.",
+    "version_not_supported": "Die erforderliche Mindestversion für dieses Modul passt nicht. Bitte aktualisieren Sie InvoiceShelf auf Version {version}, um fortzufahren.",
     "last_updated": "Zuletzt aktualisiert am",
     "connect_installation": "Installation verbinden",
     "api_token_description": "Melden Sie sich bei {url} an und verbinden Sie diese Installation durch Eingabe des API-Token. Ihre gekauften Module werden hier angezeigt, nachdem die Verbindung hergestellt wurde.",
@@ -1093,8 +1094,7 @@
     },
     "sidebar": {
       "section_title": "Module"
-    },
-    "version_not_supported": "Die erforderliche Mindestversion für dieses Modul passt nicht. Bitte aktualisieren Sie InvoiceShelf auf Version {version}, um fortzufahren."
+    }
   },
   "mcp": {
     "consent": {
@@ -2001,10 +2001,10 @@
       "select_disk": "Speicher auswählen",
       "action": "Aktion",
       "deleted_message": "Sicherung erfolgreich gelöscht",
+      "started_message": "Sicherung gestartet. Sie erscheint in der Liste, sobald sie fertig ist.",
       "invalid_disk_credentials": "Ungültige Anmeldeinformationen für ausgewählten Speicher",
       "empty_title": "Noch keine Sicherungen",
-      "empty_description": "Erstellen Sie eine Sicherung, um eine Kopie Ihrer Daten und Dateien aufzubewahren.",
-      "started_message": "Sicherung gestartet. Sie erscheint in der Liste, sobald sie fertig ist."
+      "empty_description": "Erstellen Sie eine Sicherung, um eine Kopie Ihrer Daten und Dateien aufzubewahren."
     },
     "disk": {
       "title": "Dateispeicher | Dateispeicher",
