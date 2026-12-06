@@ -2406,6 +2406,8 @@
   "pdf_payment_number": "付款號碼",
   "pdf_payment_mode": "付款方式",
   "pdf_payment_amount_received_label": "收到的金額",
+  "pdf_payment_applied_label": "Applied",
+  "pdf_payment_unapplied_credit_label": "Unapplied Credit",
   "pdf_expense_report_label": "支出報告",
   "pdf_total_expenses_label": "支出總額",
   "pdf_profit_loss_label": "營利及虧損報告",

@@ -2399,6 +2399,8 @@
   "pdf_payment_number": "Número de pago",
   "pdf_payment_mode": "Modo de pago",
   "pdf_payment_amount_received_label": "Importe recibido",
+  "pdf_payment_applied_label": "Applied",
+  "pdf_payment_unapplied_credit_label": "Unapplied Credit",
   "pdf_expense_report_label": "INFORME DE GASTOS",
   "pdf_total_expenses_label": "GASTO TOTAL",
   "pdf_profit_loss_label": "INFORME DE PERDIDAS Y GANANCIAS",

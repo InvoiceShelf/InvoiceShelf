@@ -2407,6 +2407,8 @@
   "pdf_payment_number": "Numéro",
   "pdf_payment_mode": "Moyen de paiement",
   "pdf_payment_amount_received_label": "Montant reçu",
+  "pdf_payment_applied_label": "Applied",
+  "pdf_payment_unapplied_credit_label": "Unapplied Credit",
   "pdf_expense_report_label": "Rapport des dépenses",
   "pdf_total_expenses_label": "Total des dépenses",
   "pdf_profit_loss_label": "COMPTE DE RÉSULTAT",

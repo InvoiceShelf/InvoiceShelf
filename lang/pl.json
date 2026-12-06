@@ -2406,6 +2406,8 @@
   "pdf_payment_number": "Numer płatności",
   "pdf_payment_mode": "Metoda płatności",
   "pdf_payment_amount_received_label": "Kwota otrzymana",
+  "pdf_payment_applied_label": "Applied",
+  "pdf_payment_unapplied_credit_label": "Unapplied Credit",
   "pdf_expense_report_label": "SPRAWOZDANIE Z WYDATKÓW",
   "pdf_total_expenses_label": "WYDATKI OGÓŁEM",
   "pdf_profit_loss_label": "RAPORT ZYSKÓW I STRAT",

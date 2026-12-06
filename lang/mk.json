@@ -2407,6 +2407,8 @@
   "pdf_payment_number": "Број на плаќање",
   "pdf_payment_mode": "Начин на плаќање",
   "pdf_payment_amount_received_label": "Примен износ",
+  "pdf_payment_applied_label": "Applied",
+  "pdf_payment_unapplied_credit_label": "Unapplied Credit",
   "pdf_expense_report_label": "ИЗВЕШТАЈ ЗА ТРОШОЦИ",
   "pdf_total_expenses_label": "ВКУПНИ ТРОШОЦИ",
   "pdf_profit_loss_label": "ИЗВЕШТАЈ ЗА ДОБИВКА И ЗАГУБА",
