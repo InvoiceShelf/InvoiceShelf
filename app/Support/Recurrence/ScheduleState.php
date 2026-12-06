@@ -17,7 +17,8 @@ final class ScheduleState
     /**
      * Carry a schedule on from today: its next run becomes the first one
      * today or later, when the stored one has already gone by. A schedule
-     * made active again does not make up the runs it sat out.
+     * made active again does not make up the runs it sat out, and a day
+     * interval stays on the days counted from its start date.
      *
      * @param  Model&RecurringSchedule  $schedule
      */
@@ -28,7 +29,7 @@ final class ScheduleState
         $startOfToday = CarbonImmutable::now($timezone)->startOfDay();
 
         if ($schedule->{$column} === null || CarbonImmutable::parse($schedule->{$column})->lessThan($startOfToday)) {
-            $schedule->{$column} = Cadence::next($schedule->frequency, $startOfToday->subSecond(), $timezone)->format('Y-m-d H:i:s');
+            $schedule->{$column} = Cadence::onOrAfter($schedule->frequency, $startOfToday, $timezone, $schedule->startDate())->format('Y-m-d H:i:s');
         }
     }
 

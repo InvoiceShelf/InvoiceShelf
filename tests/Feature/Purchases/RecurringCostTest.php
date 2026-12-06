@@ -441,3 +441,57 @@ test('a daily expense makes one record a day through both clock changes', functi
         ->and($dates->contains('2026-10-25'))->toBeTrue()
         ->and($schedule->occurrences()->count())->toBe(215);
 });
+
+test('every 2 weeks bills and expenses run on the start date and every 14 days after', function () {
+    $this->getJson('/api/v1/recurring-invoice-frequency?frequency=@every 14d&starts_at=2026-09-01&inclusive=true')
+        ->assertOk()
+        ->assertJsonPath('upcoming', ['2026-09-01', '2026-09-15', '2026-09-29', '2026-10-13', '2026-10-27']);
+
+    $created = $this->postJson('/api/v1/recurring-costs', recurringBillPayload($this, [
+        'frequency' => '@every 14d',
+        'starts_at' => '2026-09-01',
+    ]))->assertSuccessful();
+
+    expect($created->json('data.next_run_at'))->toBe('2026-09-01 00:00:00');
+
+    $schedule = overdueSchedule($this, [
+        'frequency' => '@every 14d',
+        'starts_at' => '2026-05-01',
+    ], '2026-05-01 00:00:00');
+
+    artisan('recurring-costs:generate')->assertSuccessful();
+
+    expect(Bill::query()->orderBy('document_date')->pluck('document_date')->all())
+        ->toBe(['2026-05-01', '2026-05-15', '2026-05-29', '2026-06-12'])
+        ->and($schedule->fresh()->next_run_at)->toBe('2026-06-26 00:00:00');
+});
+
+test('an every 2 weeks schedule whose start date has passed first runs on its next 14-day step', function () {
+    // Today is 15 June; the steps from 3 June fall on 3 and 17 June.
+    $this->getJson('/api/v1/recurring-invoice-frequency?frequency=@every 14d&starts_at=2026-06-03&inclusive=true')
+        ->assertOk()
+        ->assertJsonPath('upcoming', ['2026-06-03', '2026-06-17', '2026-07-01', '2026-07-15', '2026-07-29']);
+
+    $this->postJson('/api/v1/recurring-costs', recurringBillPayload($this, [
+        'frequency' => '@every 14d',
+        'starts_at' => '2026-06-03',
+    ]))->assertSuccessful()->assertJsonPath('data.next_run_at', '2026-06-17 00:00:00');
+});
+
+test('the interval frequency migration converts recurring bills and moves their next run onto the interval', function () {
+    // Started 3 June; the old preset runs next on the 29th, the 14-day steps fall on 17 June and 1 July.
+    $running = overdueSchedule($this, ['frequency' => '0 0 */14 * *', 'starts_at' => '2026-06-03'], '2026-06-29 00:00:00');
+    // Starts on 20 June, after today; the old preset would have run first on the 29th.
+    $upcoming = $this->postJson('/api/v1/recurring-costs', recurringBillPayload($this, [
+        'frequency' => '0 0 */14 * *',
+        'starts_at' => '2026-06-20',
+    ]))->assertSuccessful()->assertJsonPath('data.next_run_at', '2026-06-29 00:00:00')->json('data.id');
+
+    $migration = require base_path('database/migrations/2026_12_05_103204_convert_interval_recurrence_frequencies.php');
+    $migration->up();
+
+    expect($running->fresh()->only('frequency', 'next_run_at'))
+        ->toBe(['frequency' => '@every 14d', 'next_run_at' => '2026-07-01 00:00:00'])
+        ->and(RecurringCost::findOrFail($upcoming)->only('frequency', 'next_run_at'))
+        ->toBe(['frequency' => '@every 14d', 'next_run_at' => '2026-06-20 00:00:00']);
+});

@@ -96,6 +96,7 @@ class RecurringInvoiceService
                 $recurringInvoice->frequency,
                 $recurringInvoice->nextRunCountsFrom(),
                 $recurringInvoice->companyTimeZone(),
+                $recurringInvoice->startDate(),
             );
         }
 

@@ -77,6 +77,14 @@ class RecurringCost extends Model implements RecurringSchedule
         return CompanySetting::timeZone($this->company_id);
     }
 
+    /**
+     * The start date as the form set it, a day in the company's calendar.
+     */
+    public function startDate(): ?string
+    {
+        return $this->starts_at ? substr((string) $this->starts_at, 0, 10) : null;
+    }
+
     public function resolveRouteBindingQuery($query, $value, $field = null)
     {
         return parent::resolveRouteBindingQuery($query, $value, $field)
