@@ -2,6 +2,7 @@ import { isAxiosError } from 'axios'
 import { translate } from '@/scripts/plugins/i18n'
 import { useCompanyStore } from '@/scripts/stores/company.store'
 import { getErrorTranslationKey } from '@/scripts/utils/error-handling'
+import { scheduleDateIn } from '@/scripts/utils/format-date'
 import type {
   PurchaseKind,
   PurchaseRecord,
@@ -65,23 +66,9 @@ export function recurringAmount(record: PurchaseRecord): {
   }
 }
 /**
- * The company's calendar date for a stored schedule moment. Next-run times
- * are kept in the application's zone (UTC), and a run belongs to the day
- * it falls on where the company is.
+ * The company's calendar date for a stored schedule moment (see
+ * `scheduleDateIn`).
  */
 export function scheduleDate(moment?: string | null): string | null {
-  if (!moment) return null
-  const date = new Date(`${moment.replace(' ', 'T').slice(0, 19)}Z`)
-  if (Number.isNaN(date.getTime())) return moment.slice(0, 10)
-  const timeZone = useCompanyStore().selectedCompanySettings?.time_zone
-  try {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: timeZone || undefined,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(date)
-  } catch {
-    return moment.slice(0, 10)
-  }
+  return scheduleDateIn(moment, useCompanyStore().selectedCompanySettings?.time_zone)
 }

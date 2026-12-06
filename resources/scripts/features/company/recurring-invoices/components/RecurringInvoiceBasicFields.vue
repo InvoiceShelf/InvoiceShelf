@@ -72,7 +72,7 @@
       required
     >
       <BaseDatePicker
-        v-model="recurringInvoiceStore.newRecurringInvoice.next_invoice_at"
+        :model-value="nextInvoiceDate"
         :content-loading="isLoading"
         :calendar-button="true"
         :disabled="true"
@@ -110,6 +110,8 @@ import RecurrenceFrequencyField from '@/scripts/components/recurrence/Recurrence
 import RecurrenceLimitFields from '@/scripts/components/recurrence/RecurrenceLimitFields.vue'
 import RecurrenceStatusSelect from '@/scripts/components/recurrence/RecurrenceStatusSelect.vue'
 import type { RecurrencePreview } from '@/scripts/api/services/recurrence.service'
+import { useCompanyStore } from '@/scripts/stores/company.store'
+import { scheduleDateIn } from '@/scripts/utils/format-date'
 
 interface Props {
   isLoading?: boolean
@@ -122,6 +124,19 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const recurringInvoiceStore = useRecurringInvoiceStore()
+const companyStore = useCompanyStore()
+
+/**
+ * The stored next run is a moment in UTC; the field shows the day it falls
+ * on where the company is, as the schedule's preview does.
+ */
+const nextInvoiceDate = computed(
+  () =>
+    scheduleDateIn(
+      recurringInvoiceStore.newRecurringInvoice.next_invoice_at,
+      companyStore.selectedCompanySettings?.time_zone,
+    ) ?? '',
+)
 
 /** A completed schedule's status is shown, not chosen; raising its limit restarts it. */
 const isCompleted = computed(
