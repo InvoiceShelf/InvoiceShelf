@@ -244,17 +244,89 @@ test('resuming a paused every 2 weeks schedule keeps today without losing a day'
         ->and($schedule->fresh()->next_invoice_at)->toBe('2026-06-28 22:00:00');
 });
 
-test('the interval frequency migration converts old step-cron presets and keeps other frequencies', function () {
-    $biweeklyInvoice = scheduledInvoice($this->companyId, ['frequency' => '0 0 */14 * *']);
-    $fifteenDayInvoice = scheduledInvoice($this->companyId, ['frequency' => '0 5 */15 * *']);
-    $monthlyInvoice = scheduledInvoice($this->companyId, ['frequency' => '0 0 1 * *']);
+test('changing a started schedule to every 2 weeks keeps it on the days its preview shows', function () {
+    // Today is 15 June; the 14-day steps from 20 May fall on 3 and 17 June.
+    $preview = $this->getJson('/api/v1/recurring-invoice-frequency?frequency=@every 14d&starts_at=2026-05-20')
+        ->assertOk()
+        ->assertJsonPath('upcoming', ['2026-06-03', '2026-06-17', '2026-07-01', '2026-07-15', '2026-07-29'])
+        ->json('upcoming');
+
+    $schedule = scheduledInvoice($this->companyId, [
+        'frequency' => '0 0 1 * *',
+        'starts_at' => '2026-05-20 00:00:00',
+        'next_invoice_at' => '2026-06-30 22:00:00',
+    ]);
+
+    $this->putJson('/api/v1/recurring-invoices/'.$schedule->id, recurringInvoicePayload($schedule, [
+        'frequency' => '@every 14d',
+        'starts_at' => '2026-05-20',
+    ]))->assertSuccessful();
+
+    // Midnight on 17 June in Skopje, not 14 days from today.
+    expect($schedule->fresh()->next_invoice_at)->toBe('2026-06-16 22:00:00');
+
+    foreach (['2026-06-17', '2026-07-01'] as $day) {
+        Carbon::setTestNow($day.' 08:00:00');
+        artisan('recurring-invoices:generate')->assertSuccessful();
+    }
+
+    $dates = Invoice::query()->where('recurring_invoice_id', $schedule->id)->orderBy('invoice_date')->pluck('invoice_date')->all();
+
+    expect($dates)->toBe(['2026-06-17', '2026-07-01'])
+        ->and(array_diff($dates, $preview))->toBe([]);
+});
+
+test('resuming a paused every 2 weeks schedule picks up on its 14-day steps', function () {
+    $schedule = scheduledInvoice($this->companyId, [
+        'frequency' => '@every 14d',
+        'starts_at' => '2026-06-03 00:00:00',
+        'status' => RecurringInvoice::ON_HOLD,
+        'next_invoice_at' => '2026-06-02 22:00:00',
+    ]);
+
+    // Today is 15 June: the next step after 3 June is 17 June, not today.
+    $this->postJson('/api/v1/recurring-invoices/'.$schedule->id.'/actions', ['action' => 'resume'])
+        ->assertSuccessful()
+        ->assertJsonPath('data.next_invoice_at', '2026-06-16 22:00:00');
+});
+
+test('the interval frequency migration converts the old presets and moves their next runs onto the interval', function () {
+    // The old presets ran on the 29th (every 2 weeks) and at 05:00 on the 16th (every 15 days).
+    $biweeklyInvoice = scheduledInvoice($this->companyId, [
+        'frequency' => '0 0 */14 * *',
+        'starts_at' => '2026-05-20 00:00:00',
+        'next_invoice_at' => '2026-06-28 22:00:00',
+    ]);
+    $fifteenDayInvoice = scheduledInvoice($this->companyId, [
+        'frequency' => '0 5 */15 * *',
+        'starts_at' => '2026-06-01 00:00:00',
+        'next_invoice_at' => '2026-06-16 03:00:00',
+    ]);
+    // Starts on 20 June, after today: like a new schedule, one interval after its start date.
+    $upcomingInvoice = scheduledInvoice($this->companyId, [
+        'frequency' => '0 0 */14 * *',
+        'starts_at' => '2026-06-20 00:00:00',
+        'next_invoice_at' => '2026-06-28 22:00:00',
+    ]);
+    $unscheduledInvoice = scheduledInvoice($this->companyId, [
+        'frequency' => '0 0 */14 * *',
+        'status' => RecurringInvoice::COMPLETED,
+        'next_invoice_at' => null,
+    ]);
+    $monthlyInvoice = scheduledInvoice($this->companyId, [
+        'frequency' => '0 0 1 * *',
+        'next_invoice_at' => '2026-06-30 22:00:00',
+    ]);
 
     $migration = require base_path('database/migrations/2026_12_05_103204_convert_interval_recurrence_frequencies.php');
     $migration->up();
 
-    expect($biweeklyInvoice->fresh()->frequency)->toBe('@every 14d')
-        ->and($fifteenDayInvoice->fresh()->frequency)->toBe('@every 15d')
-        ->and($monthlyInvoice->fresh()->frequency)->toBe('0 0 1 * *');
+    // Running schedules: the first 14- or 15-day step from the start date on or after the old next run, never sooner.
+    expect($biweeklyInvoice->fresh()->only('frequency', 'next_invoice_at'))->toBe(['frequency' => '@every 14d', 'next_invoice_at' => '2026-06-30 22:00:00'])
+        ->and($fifteenDayInvoice->fresh()->only('frequency', 'next_invoice_at'))->toBe(['frequency' => '@every 15d', 'next_invoice_at' => '2026-06-30 22:00:00'])
+        ->and($upcomingInvoice->fresh()->only('frequency', 'next_invoice_at'))->toBe(['frequency' => '@every 14d', 'next_invoice_at' => '2026-07-03 22:00:00'])
+        ->and($unscheduledInvoice->fresh()->only('frequency', 'next_invoice_at'))->toBe(['frequency' => '@every 14d', 'next_invoice_at' => null])
+        ->and($monthlyInvoice->fresh()->only('frequency', 'next_invoice_at'))->toBe(['frequency' => '0 0 1 * *', 'next_invoice_at' => '2026-06-30 22:00:00']);
 
     $migration->down();
 

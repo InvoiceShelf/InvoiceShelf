@@ -9,11 +9,18 @@ use Cron\CronExpression;
 /**
  * When a recurring schedule next falls due.
  *
- * A frequency is either a cron expression or a day-interval expression such as
+ * A frequency is either a cron expression or a day interval such as
  * `@every 14d`, read in the company's time zone so schedules run at the start
  * of the company's day and not the server's. Moments go in and come out in the
  * application's zone, which is how the next-run columns are stored and compared
  * with `now()`.
+ *
+ * A cron expression names its own dates. A day interval only says how far
+ * apart they are, so it counts from a start date: a schedule that starts on
+ * 26 October and runs every 14 days runs on 26 October, 9 November and so on,
+ * whenever its next run is worked out. Callers pass the schedule's start date
+ * as `$startDate`; without one the interval counts from the moment given, which
+ * is what a preview with no start date wants.
  */
 final class Cadence
 {
@@ -33,15 +40,17 @@ final class Cadence
      * cron itself, a schedule runs once at a wall-clock time: an occurrence
      * reading the same local time as the moment it follows is skipped.
      */
-    public static function next(string $frequency, CarbonInterface|string $after, string $timezone): CarbonImmutable
-    {
+    public static function next(
+        string $frequency,
+        CarbonInterface|string $after,
+        string $timezone,
+        CarbonInterface|string|null $startDate = null,
+    ): CarbonImmutable {
         $from = self::moment($after, $timezone);
         $interval = self::intervalDays($frequency);
 
         if ($interval !== null) {
-            return $from->startOfDay()
-                ->addDays($interval)
-                ->startOfDay()
+            return self::onInterval($interval, $from, $startDate, $timezone, inclusive: false)
                 ->setTimezone(config('app.timezone', 'UTC'));
         }
 
@@ -58,18 +67,18 @@ final class Cadence
     /**
      * The first occurrence at or after the given moment.
      */
-    public static function onOrAfter(string $frequency, CarbonInterface|string $moment, string $timezone): CarbonImmutable
-    {
+    public static function onOrAfter(
+        string $frequency,
+        CarbonInterface|string $moment,
+        string $timezone,
+        CarbonInterface|string|null $startDate = null,
+    ): CarbonImmutable {
         $from = self::moment($moment, $timezone);
         $interval = self::intervalDays($frequency);
 
         if ($interval !== null) {
-            $today = $from->startOfDay();
-            $candidate = $today->greaterThanOrEqualTo($from)
-                ? $today
-                : $today->addDays($interval)->startOfDay();
-
-            return $candidate->setTimezone(config('app.timezone', 'UTC'));
+            return self::onInterval($interval, $from, $startDate, $timezone, inclusive: true)
+                ->setTimezone(config('app.timezone', 'UTC'));
         }
 
         return self::next($frequency, $from->subSecond(), $timezone);
@@ -78,27 +87,27 @@ final class Cadence
     /**
      * The last occurrence at or before the given moment.
      *
-     * For day-interval frequencies, an optional anchor fixes the cadence phase;
-     * without one, the start of the moment's local day is returned.
+     * A day interval counts from `$startDate`, or from the moment's own day
+     * when there is none. Steps before the start date count as well, so the
+     * answer is always at or before the moment; the runner never goes back
+     * past the run that fell due.
      */
     public static function latestAtOrBefore(
         string $frequency,
         CarbonInterface|string $moment,
         string $timezone,
-        CarbonInterface|string|null $anchor = null,
+        CarbonInterface|string|null $startDate = null,
     ): CarbonImmutable {
         $target = self::moment($moment, $timezone);
         $interval = self::intervalDays($frequency);
 
         if ($interval !== null) {
-            if ($anchor === null) {
+            if ($startDate === null) {
                 return $target->startOfDay()->setTimezone(config('app.timezone', 'UTC'));
             }
 
-            $origin = self::moment($anchor, $timezone)->startOfDay();
-            $originDate = CarbonImmutable::createFromFormat('!Y-m-d', $origin->toDateString(), 'UTC');
-            $targetDate = CarbonImmutable::createFromFormat('!Y-m-d', $target->toDateString(), 'UTC');
-            $diffDays = (int) $originDate->diffInDays($targetDate, false);
+            $origin = self::moment($startDate, $timezone)->startOfDay();
+            $diffDays = self::daysBetween($origin, $target);
             $steps = $diffDays >= 0
                 ? intdiv($diffDays, $interval)
                 : (int) floor($diffDays / $interval);
@@ -118,7 +127,8 @@ final class Cadence
     }
 
     /**
-     * The next occurrences after the given moment, for a preview.
+     * The next occurrences after the given moment, or from it when
+     * `$inclusive`, for a preview.
      *
      * @return list<CarbonImmutable>
      */
@@ -128,19 +138,20 @@ final class Cadence
         string $timezone,
         int $count = 5,
         bool $inclusive = false,
+        CarbonInterface|string|null $startDate = null,
     ): array {
         if ($count <= 0) {
             return [];
         }
 
         $moment = $inclusive
-            ? self::onOrAfter($frequency, $after, $timezone)
-            : self::next($frequency, $after, $timezone);
+            ? self::onOrAfter($frequency, $after, $timezone, $startDate)
+            : self::next($frequency, $after, $timezone, $startDate);
 
         $dates = [$moment];
 
         for ($i = 1; $i < $count; $i++) {
-            $moment = self::next($frequency, $moment, $timezone);
+            $moment = self::next($frequency, $moment, $timezone, $startDate);
             $dates[] = $moment;
         }
 
@@ -156,6 +167,50 @@ final class Cadence
         $days = (int) $matches[1];
 
         return $days >= 1 && $days <= self::MAX_INTERVAL_DAYS ? $days : null;
+    }
+
+    /**
+     * The first day of a day interval strictly after the moment, or at or
+     * after it when `$inclusive`, at the start of the company's day.
+     *
+     * Days are counted from the start date (the moment's own day without
+     * one) and never fall before it. Steps are added to the start date
+     * rather than to each other, so a day the clocks change on cannot
+     * shift the ones after it.
+     */
+    private static function onInterval(
+        int $interval,
+        CarbonImmutable $moment,
+        CarbonInterface|string|null $startDate,
+        string $timezone,
+        bool $inclusive,
+    ): CarbonImmutable {
+        $origin = ($startDate === null ? $moment : self::moment($startDate, $timezone))->startOfDay();
+
+        if ($origin->greaterThan($moment) || ($inclusive && $origin->equalTo($moment))) {
+            return $origin;
+        }
+
+        $steps = intdiv(self::daysBetween($origin, $moment), $interval);
+
+        do {
+            $candidate = $origin->addDays($steps * $interval)->startOfDay();
+            $steps++;
+        } while ($inclusive ? $candidate->lessThan($moment) : $candidate->lessThanOrEqualTo($moment));
+
+        return $candidate;
+    }
+
+    /**
+     * Calendar days from one moment's local date to another's, counted on
+     * bare dates so a 23 or 25 hour day still counts as one.
+     */
+    private static function daysBetween(CarbonImmutable $from, CarbonImmutable $to): int
+    {
+        $fromDate = CarbonImmutable::createFromFormat('!Y-m-d', $from->toDateString(), 'UTC');
+        $toDate = CarbonImmutable::createFromFormat('!Y-m-d', $to->toDateString(), 'UTC');
+
+        return (int) $fromDate->diffInDays($toDate, false);
     }
 
     /**

@@ -15,7 +15,8 @@ export interface RecurrencePreview {
 
 /**
  * Previews shared by every recurring schedule (invoices, bills, expenses).
- * The endpoint answers with runs strictly after `starts_at`.
+ * The endpoint answers with runs strictly after `starts_at`, or from it when
+ * `inclusive` is set (bills and expenses may first run on the start date).
  */
 export const recurrenceService = {
   async preview(params: RecurrencePreviewParams): Promise<RecurrencePreview> {

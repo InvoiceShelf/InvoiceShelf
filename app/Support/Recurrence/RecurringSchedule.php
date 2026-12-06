@@ -45,4 +45,10 @@ interface RecurringSchedule
      * The time zone the schedule's frequency is read in.
      */
     public function scheduleTimeZone(): string;
+
+    /**
+     * The schedule's start date where the company is (`Y-m-d`), which a day
+     * interval frequency counts its runs from.
+     */
+    public function startDate(): ?string;
 }

@@ -20,10 +20,11 @@ function upcomingLocal(
     int $count,
     string $format = 'Y-m-d',
     bool $inclusive = false,
+    ?string $startDate = null,
 ): array {
     return array_map(
         fn (CarbonImmutable $moment) => $moment->setTimezone($timezone)->format($format),
-        Cadence::upcoming($frequency, $after, $timezone, $count, $inclusive),
+        Cadence::upcoming($frequency, $after, $timezone, $count, $inclusive, $startDate),
     );
 }
 
@@ -122,4 +123,29 @@ test('latestAtOrBefore steps day-interval frequencies from the anchor', function
         ->toBe('2026-11-23 00:00')
         ->and(Cadence::latestAtOrBefore('@every 14d', '2026-11-23 00:00:00', 'UTC', '2026-10-26')->format('Y-m-d H:i'))
         ->toBe('2026-11-23 00:00');
+});
+
+test('a day interval counts from the start date, whatever moment it is asked from', function () {
+    $local = fn ($moment) => $moment->format('Y-m-d H:i');
+
+    expect($local(Cadence::next('@every 14d', '2026-12-06 10:00:00', 'UTC', '2026-12-01')))->toBe('2026-12-15 00:00')
+        ->and($local(Cadence::next('@every 14d', '2026-12-15 00:00:00', 'UTC', '2026-12-01')))->toBe('2026-12-29 00:00')
+        ->and($local(Cadence::onOrAfter('@every 14d', '2026-12-06', 'UTC', '2026-12-01')))->toBe('2026-12-15 00:00')
+        ->and($local(Cadence::onOrAfter('@every 14d', '2026-12-15', 'UTC', '2026-12-01')))->toBe('2026-12-15 00:00')
+        ->and(upcomingLocal('@every 14d', '2027-01-05', 'UTC', 3, startDate: '2026-12-01'))->toBe(['2027-01-12', '2027-01-26', '2027-02-09']);
+});
+
+test('a day interval never runs before its start date', function () {
+    expect(Cadence::next('@every 14d', '2026-11-20 10:00:00', 'UTC', '2026-12-01')->format('Y-m-d H:i'))->toBe('2026-12-01 00:00')
+        ->and(Cadence::onOrAfter('@every 14d', '2026-11-20', 'UTC', '2026-12-01')->format('Y-m-d H:i'))->toBe('2026-12-01 00:00');
+});
+
+test('the days counted from a start date hold across clock changes and over years', function () {
+    // Europe moves its clocks on 29 March, the United States on 1 November.
+    expect(Cadence::next('@every 14d', '2026-04-10 08:00:00', 'Europe/Skopje', '2026-03-20')->setTimezone('Europe/Skopje')->format('Y-m-d H:i'))
+        ->toBe('2026-04-17 00:00')
+        ->and(Cadence::next('@every 14d', '2026-11-20 12:00:00', 'America/Los_Angeles', '2026-11-01')->setTimezone('America/Los_Angeles')->format('Y-m-d H:i'))
+        ->toBe('2026-11-29 00:00')
+        ->and(Cadence::next('@every 14d', '2027-06-01 12:00:00', 'Europe/Skopje', '2026-01-05')->setTimezone('Europe/Skopje')->format('Y-m-d H:i'))
+        ->toBe('2027-06-07 00:00');
 });

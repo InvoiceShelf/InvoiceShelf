@@ -231,7 +231,7 @@ class RecurringCostService
         $start = CarbonImmutable::parse($record->starts_at, $timezone)->startOfDay();
         $today = CarbonImmutable::now($timezone)->startOfDay();
 
-        return Cadence::onOrAfter($record->frequency, $start->greaterThan($today) ? $start : $today, $timezone);
+        return Cadence::onOrAfter($record->frequency, $start->greaterThan($today) ? $start : $today, $timezone, $record->startDate());
     }
 
     /**
