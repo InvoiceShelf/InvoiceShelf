@@ -79,8 +79,8 @@ interface Props {
   startsAt?: string | null
   /**
    * The schedule's first run may fall on the start day itself (recurring
-   * bills and expenses). The preview endpoint answers with runs strictly
-   * after the date it is given, so it is asked from the day before.
+   * bills and expenses), so the preview includes the start date instead of
+   * counting strictly after it.
    */
   inclusiveStart?: boolean
   /** Offer the hourly and every-minute presets. */
@@ -146,13 +146,6 @@ function typeCustom(value: string | number): void {
   emit('update:modelValue', frequency === '' ? null : frequency)
 }
 
-/** The day before a Y-m-d date, as Y-m-d. */
-function dayBefore(date: string): string {
-  const [year, month, day] = date.slice(0, 10).split('-').map(Number)
-  const previous = new Date(Date.UTC(year, month - 1, day - 1))
-  return previous.toISOString().slice(0, 10)
-}
-
 function formatDay(date: string): string {
   const parsed = parseDate(date)
   return parsed
@@ -184,9 +177,8 @@ async function loadPreview(): Promise<void> {
   try {
     const preview = await recurrenceService.preview({
       frequency,
-      ...(startsAt
-        ? { starts_at: props.inclusiveStart ? dayBefore(startsAt) : startsAt }
-        : {}),
+      ...(startsAt ? { starts_at: startsAt } : {}),
+      ...(props.inclusiveStart ? { inclusive: 1 } : {}),
     })
     if (current !== request) return
     upcoming.value = preview.upcoming ?? []

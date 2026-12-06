@@ -163,12 +163,19 @@ class RecurringInvoice extends Model implements RecurringSchedule
     }
 
     /**
-     * The moment the next invoice is due, written in the company's date format
-     * and in the language the application is running in.
+     * The day the next invoice is due where the company is, written in the
+     * company's date format and in the language the application is running
+     * in. The column holds a moment in the application's zone (UTC), so a
+     * midnight run east of UTC is stored on the evening before.
      */
-    public function getFormattedNextInvoiceAtAttribute()
+    public function getFormattedNextInvoiceAtAttribute(): ?string
     {
-        return Carbon::parse($this->next_invoice_at)->translatedFormat($this->companyDateFormat());
+        if (! $this->next_invoice_at) {
+            return null;
+        }
+
+        return Carbon::parse(Cadence::localDate($this->next_invoice_at, $this->scheduleTimeZone()))
+            ->translatedFormat($this->companyDateFormat());
     }
 
     /**
@@ -316,11 +323,12 @@ class RecurringInvoice extends Model implements RecurringSchedule
      * owning company's where one is known, and the answer comes back in the
      * application's zone so it can be compared with `now()` without further
      * conversion. Omitting the zone keeps the application's own, which is what
-     * the two screens that preview a first run from a start date want.
+     * the two screens that preview a first run from a start date want. A day
+     * interval counts its runs from `$startDate`, the schedule's start date.
      */
-    public static function getNextInvoiceDate(string $frequency, string $from, ?string $timezone = null): string
+    public static function getNextInvoiceDate(string $frequency, string $from, ?string $timezone = null, ?string $startDate = null): string
     {
-        return Cadence::next($frequency, $from, $timezone ?: config('app.timezone', 'UTC'))->format('Y-m-d H:i:s');
+        return Cadence::next($frequency, $from, $timezone ?: config('app.timezone', 'UTC'), $startDate)->format('Y-m-d H:i:s');
     }
 
     public function nextRunColumn(): string
@@ -363,6 +371,14 @@ class RecurringInvoice extends Model implements RecurringSchedule
     }
 
     /**
+     * The start date as the form set it, a day in the company's calendar.
+     */
+    public function startDate(): ?string
+    {
+        return $this->starts_at ? substr((string) $this->starts_at, 0, 10) : null;
+    }
+
+    /**
      * Move the due date on to the next occurrence.
      *
      * Counted from now, not from `starts_at`: counting from the start date
@@ -377,6 +393,7 @@ class RecurringInvoice extends Model implements RecurringSchedule
             $this->frequency,
             $this->nextRunCountsFrom($from),
             $this->companyTimeZone(),
+            $this->startDate(),
         );
 
         $this->save();

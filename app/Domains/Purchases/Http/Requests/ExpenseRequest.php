@@ -5,6 +5,7 @@ namespace App\Domains\Purchases\Http\Requests;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
 use App\Domains\Taxation\Models\TaxType;
+use App\Rules\BelongsToCompany;
 use App\Support\MoneyConversion;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
@@ -56,11 +57,11 @@ class ExpenseRequest extends FormRequest
         $rules = [
             'expense_date' => ['required'],
             'expense_number' => ['nullable', 'string', 'max:255'],
-            'expense_category_id' => ['required'],
+            'expense_category_id' => ['required', new BelongsToCompany('expense_categories', $this->header('company'))],
             'exchange_rate' => ['nullable'],
-            'payment_method_id' => ['nullable'],
+            'payment_method_id' => ['nullable', new BelongsToCompany('payment_methods', $this->header('company'))],
             'amount' => ['required', 'integer', 'min:0'],
-            'customer_id' => ['nullable'],
+            'customer_id' => ['nullable', new BelongsToCompany('customers', $this->header('company'))],
             'supplier_id' => [
                 'nullable',
                 'integer',

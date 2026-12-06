@@ -10,6 +10,7 @@ use App\Domains\Accounts\Http\Requests\UpdateSettingsRequest;
 use App\Domains\Accounts\Http\Resources\UserResource;
 use App\Domains\Metadata\Contracts\CustomFieldValueWriter;
 use App\Platform\Http\Controller;
+use App\Support\Media\SafeFileName;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -59,7 +60,7 @@ class UserProfileController extends Controller
             $this->userAvatarManager->replaceFile(
                 $user,
                 $file->getRealPath(),
-                $file->getClientOriginalName(),
+                SafeFileName::forUpload($file),
             );
         }
 

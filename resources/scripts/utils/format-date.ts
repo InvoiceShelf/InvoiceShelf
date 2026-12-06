@@ -84,6 +84,35 @@ export function isValidDate(date: Date | string | number): boolean {
 }
 
 /**
+ * The calendar date (`yyyy-MM-dd`) a stored schedule moment falls on in the
+ * given time zone. Next-run times are kept in the application's zone (UTC),
+ * and a run belongs to the day it falls on where the company is: a midnight
+ * run east of UTC is stored on the evening before.
+ *
+ * @param moment - A stored moment (`2027-01-11 23:00:00` or ISO), read as UTC
+ * @param timeZone - The company's IANA time zone; the browser's when not given
+ * @returns The local date, or null without a moment
+ */
+export function scheduleDateIn(
+  moment: string | null | undefined,
+  timeZone?: string | null
+): string | null {
+  if (!moment) return null
+  const date = new Date(`${moment.replace(' ', 'T').slice(0, 19)}Z`)
+  if (Number.isNaN(date.getTime())) return moment.slice(0, 10)
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: timeZone || undefined,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date)
+  } catch {
+    return moment.slice(0, 10)
+  }
+}
+
+/**
  * Normalize various date input types into a Date object.
  */
 function normalizeDate(date: Date | string | number): Date | null {

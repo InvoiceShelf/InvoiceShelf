@@ -3,6 +3,7 @@
 namespace App\Domains\Catalog\Http\Requests;
 
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
+use App\Rules\BelongsToCompany;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -39,7 +40,7 @@ class ItemsRequest extends FormRequest
         return [
             'name' => ['required'],
             'price' => ['required'],
-            'unit_id' => ['nullable'],
+            'unit_id' => ['nullable', new BelongsToCompany('units', $this->header('company'))],
             'description' => ['nullable'],
             ...$this->customFieldRules(),
         ];

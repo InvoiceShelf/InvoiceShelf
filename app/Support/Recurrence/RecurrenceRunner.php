@@ -169,7 +169,7 @@ final class RecurrenceRunner
         $timezone = $row->scheduleTimeZone();
 
         if (! $row->catchesUp()) {
-            $at = $this->latestDue($row->frequency, $at, $timezone);
+            $at = $this->latestDue($row->frequency, $at, $timezone, $row->startDate());
         }
 
         $date = Cadence::localDate($at, $timezone);
@@ -183,7 +183,7 @@ final class RecurrenceRunner
 
         $generate($row, $date, $at);
 
-        $next = Cadence::next($row->frequency, $at, $timezone);
+        $next = Cadence::next($row->frequency, $at, $timezone, $row->startDate());
         $row->{$column} = $next->format('Y-m-d H:i:s');
 
         if (self::limitReached($row, Cadence::localDate($next, $timezone))) {
@@ -203,9 +203,9 @@ final class RecurrenceRunner
      * The last occurrence that is not in the future, starting from one that
      * has fallen due.
      */
-    private function latestDue(string $frequency, CarbonImmutable $due, string $timezone): CarbonImmutable
+    private function latestDue(string $frequency, CarbonImmutable $due, string $timezone, ?string $startDate): CarbonImmutable
     {
-        $latest = Cadence::latestAtOrBefore($frequency, $this->now(), $timezone);
+        $latest = Cadence::latestAtOrBefore($frequency, $this->now(), $timezone, $startDate ?? $due);
 
         return $latest->greaterThan($due) ? $latest : $due;
     }

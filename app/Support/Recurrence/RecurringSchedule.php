@@ -7,9 +7,9 @@ namespace App\Support\Recurrence;
  * recurring bill or expense.
  *
  * Every schedule carries the same columns: `company_id`, `frequency` (a cron
- * expression), `starts_at`, `status` (ACTIVE, ON_HOLD or COMPLETED),
- * `limit_by` (NONE, COUNT or DATE) with `limit_count` and `limit_date`, and a
- * next-run column that each schedule names.
+ * expression or `@every <N>d` day interval), `starts_at`, `status` (ACTIVE,
+ * ON_HOLD or COMPLETED), `limit_by` (NONE, COUNT or DATE) with `limit_count`
+ * and `limit_date`, and a next-run column that each schedule names.
  */
 interface RecurringSchedule
 {
@@ -45,4 +45,10 @@ interface RecurringSchedule
      * The time zone the schedule's frequency is read in.
      */
     public function scheduleTimeZone(): string;
+
+    /**
+     * The schedule's start date where the company is (`Y-m-d`), which a day
+     * interval frequency counts its runs from.
+     */
+    public function startDate(): ?string;
 }
