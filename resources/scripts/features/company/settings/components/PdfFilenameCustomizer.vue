@@ -294,16 +294,8 @@ async function saveFormat(): Promise<void> {
 
         <template #footer>
           <tr>
-            <td colspan="2" class="px-5 py-4">
-              <BaseInputGroup
-                :label="$t('settings.customization.pdf_filename.preview')"
-                :error="isFormatTooLong ? $t('settings.customization.pdf_filename.too_long') : ''"
-              >
-                <BaseInput :model-value="filenamePreview" disabled />
-              </BaseInputGroup>
-            </td>
-            <td class="px-5 py-4 text-end align-middle" colspan="2">
-              <BaseDropdown wrapper-class="flex items-center justify-end mt-5">
+            <td class="px-5 py-4 text-end align-middle" colspan="4">
+              <BaseDropdown wrapper-class="flex items-center justify-end">
                 <template #activator>
                   <BaseButton tag="span" variant="primary-outline">
                     <template #left="slotProps">
@@ -327,6 +319,15 @@ async function saveFormat(): Promise<void> {
       </draggable>
     </table>
   </div>
+
+  <!-- Full width: a filename is longer than a number and must show whole -->
+  <BaseInputGroup
+    class="mt-2"
+    :label="$t('settings.customization.pdf_filename.preview')"
+    :error="isFormatTooLong ? $t('settings.customization.pdf_filename.too_long') : ''"
+  >
+    <BaseInput :model-value="filenamePreview" disabled />
+  </BaseInputGroup>
 
   <BaseButton
     :loading="isSaving"
