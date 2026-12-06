@@ -68,7 +68,7 @@ class SendEstimateMail extends Mailable
         if ($pdf) {
             $message->attachData(
                 $pdf->output(),
-                $payload['estimate']['estimate_number'].'.pdf'
+                $payload['attach']['filename'] ?? $payload['estimate']['estimate_number'].'.pdf'
             );
         }
 

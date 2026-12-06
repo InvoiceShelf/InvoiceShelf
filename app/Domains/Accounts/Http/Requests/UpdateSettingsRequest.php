@@ -87,16 +87,20 @@ class UpdateSettingsRequest extends FormRequest
     }
 
     /**
-     * An emptied payment link arrives as null (ConvertEmptyStringsToNull),
-     * and a setting cannot hold null, so it is stored as an empty string:
-     * no link.
+     * An emptied payment link or PDF filename format arrives as null
+     * (ConvertEmptyStringsToNull), and a setting cannot hold null, so it is
+     * stored as an empty string: no link, and PDFs named by their number.
      */
     protected function passedValidation(): void
     {
         $settings = $this->input('settings');
 
-        if (array_key_exists(InvoicePaymentLinks::SETTING, $settings) && $settings[InvoicePaymentLinks::SETTING] === null) {
-            $this->merge(['settings' => [...$settings, InvoicePaymentLinks::SETTING => '']]);
+        foreach ([InvoicePaymentLinks::SETTING, 'pdf_filename_format'] as $option) {
+            if (array_key_exists($option, $settings) && $settings[$option] === null) {
+                $settings[$option] = '';
+            }
         }
+
+        $this->merge(['settings' => $settings]);
     }
 }

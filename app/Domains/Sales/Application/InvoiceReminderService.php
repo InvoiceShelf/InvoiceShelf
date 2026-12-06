@@ -312,7 +312,7 @@ class InvoiceReminderService
                 'invoice' => $invoice->toArray(),
                 'customer' => $invoice->customer->toArray(),
                 'company' => Company::query()->find($invoice->company_id),
-                'attach' => ['data' => $settings->attachPdf ? $this->invoiceService->getPdfData($invoice) : null],
+                'attach' => $this->invoiceService->attachment($invoice, $settings->attachPdf),
                 'payment_link' => $this->paymentLinks->forInvoice($invoice),
             ], false);
         } catch (Throwable $error) {

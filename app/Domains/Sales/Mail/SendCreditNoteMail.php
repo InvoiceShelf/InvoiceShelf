@@ -56,7 +56,7 @@ class SendCreditNoteMail extends Mailable
         if ($this->data['attach']['data']) {
             $mailContent->attachData(
                 $this->data['attach']['data']->output(),
-                $this->data['invoice']['invoice_number'].'.pdf'
+                $this->data['attach']['filename'] ?? $this->data['invoice']['invoice_number'].'.pdf'
             );
         }
 

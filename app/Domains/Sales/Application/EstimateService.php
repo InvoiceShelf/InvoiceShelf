@@ -13,6 +13,7 @@ use App\Domains\Sales\Contracts\EstimatePdfDataProvider;
 use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
 use App\Platform\Mail\Contracts\MailConfigurator;
+use App\Platform\Pdf\Application\PdfFilenameService;
 use App\Platform\Pdf\Facades\Pdf;
 use App\Platform\Pdf\Rendering\PdfMetadata;
 use App\Platform\Pdf\Rendering\PdfTemplateUtils;
@@ -30,6 +31,7 @@ class EstimateService implements EstimatePdfDataProvider
         private readonly CustomFieldValueWriter $customFieldValueWriter,
         private readonly DocumentExchangeRateRecorder $exchangeRateRecorder,
         private readonly EstimateEmailSender $estimateEmailSender,
+        private readonly PdfFilenameService $pdfFilenames,
     ) {}
 
     /**
@@ -132,7 +134,10 @@ class EstimateService implements EstimatePdfDataProvider
         $data['user'] = $estimate->customer->toArray();
         $data['company'] = $estimate->company->toArray();
         $data['body'] = $estimate->getEmailBody($data['body']);
-        $data['attach']['data'] = ($estimate->getEmailAttachmentSetting()) ? $this->getPdfData($estimate) : null;
+        $data['attach'] = [
+            'data' => $estimate->getEmailAttachmentSetting() ? $this->getPdfData($estimate) : null,
+            'filename' => $this->pdfFilenames->filename($estimate, 'estimate'),
+        ];
 
         return $data;
     }

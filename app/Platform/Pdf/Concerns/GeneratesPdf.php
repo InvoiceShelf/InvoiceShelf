@@ -38,7 +38,6 @@ trait GeneratesPdf
         // URL — never satisfies this check and is rendered again instead.
         if ($archived && file_exists($archived['path'])) {
             $body = file_get_contents($archived['path']);
-            $file_name = $archived['file_name'];
         } else {
             $language = CompanySetting::getSetting('language', $this->company_id);
 
@@ -52,7 +51,6 @@ trait GeneratesPdf
             // looked healthy, while anything that validates the bytes (PDF/A
             // conformance, text extraction) choked on them.
             $body = $this->getPDFData()->output();
-            $file_name = $this->{$collection_name.'_number'}.'.pdf';
         }
 
         $filenames = app(PdfFilenameService::class);

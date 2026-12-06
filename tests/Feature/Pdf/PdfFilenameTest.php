@@ -2,7 +2,14 @@
 
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
+use App\Domains\Receivables\Application\PaymentService;
+use App\Domains\Receivables\Mail\SendPaymentMail;
 use App\Domains\Receivables\Models\Payment;
+use App\Domains\Sales\Application\EstimateService;
+use App\Domains\Sales\Application\InvoiceService;
+use App\Domains\Sales\Mail\SendCreditNoteMail;
+use App\Domains\Sales\Mail\SendEstimateMail;
+use App\Domains\Sales\Mail\SendInvoiceMail;
 use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
 use App\Platform\Pdf\Application\PdfFilenameService;
@@ -41,6 +48,49 @@ test('filename formats are validated and stored through the company settings end
 
     expect(CompanySetting::getSetting('pdf_filename_format', $companyId))->toBe($format);
 });
+
+test('clearing the format names PDFs by their number again', function () {
+    $user = User::query()->findOrFail(1);
+    $companyId = $user->companies()->firstOrFail()->id;
+
+    Sanctum::actingAs($user, ['*']);
+    $this->withHeader('company', $companyId);
+
+    postJson('/api/v1/company/settings', ['settings' => ['pdf_filename_format' => '{COMPANY_NAME} - {DOCUMENT_NUMBER}']])
+        ->assertOk();
+    postJson('/api/v1/company/settings', ['settings' => ['pdf_filename_format' => '']])
+        ->assertOk();
+
+    $invoice = Invoice::factory()->create(['company_id' => $companyId]);
+
+    expect(CompanySetting::getSetting('pdf_filename_format', $companyId))->toBe('')
+        ->and(app(PdfFilenameService::class)->filename($invoice, 'invoice'))->toBe($invoice->invoice_number.'.pdf');
+});
+
+test('emailed PDFs carry the configured filename', function (string $model, string $collection, string $service, string $method, string $mailable) {
+    $document = $model::factory()->create();
+    $document->customer->update(['name' => 'Theater Zeppelin e.V.']);
+    CompanySetting::setSettings([
+        'pdf_filename_format' => '{CONTACT_DISPLAY_NAME} - {DOCUMENT_NUMBER}',
+        $collection.'_email_attachment' => 'YES',
+    ], $document->company_id);
+
+    $data = app($service)->{$method}($document->fresh(), [
+        'from' => 'billing@example.com',
+        'to' => 'customer@example.com',
+        'subject' => 'Your document',
+        'body' => 'Attached.',
+    ]);
+    $mail = (new $mailable($data))->build();
+
+    expect(array_column($mail->rawAttachments, 'name'))
+        ->toBe(['Theater Zeppelin e.V. - '.$document->{$collection.'_number'}.'.pdf']);
+})->with([
+    'invoice' => [Invoice::class, 'invoice', InvoiceService::class, 'sendInvoiceData', SendInvoiceMail::class],
+    'credit note' => [Invoice::class, 'invoice', InvoiceService::class, 'sendInvoiceData', SendCreditNoteMail::class],
+    'estimate' => [Estimate::class, 'estimate', EstimateService::class, 'sendEstimateData', SendEstimateMail::class],
+    'payment' => [Payment::class, 'payment', PaymentService::class, 'sendPaymentData', SendPaymentMail::class],
+]);
 
 test('configured names are shared by invoices estimates and payment receipts', function (string $model, string $collection) {
     $document = $model::factory()->create();

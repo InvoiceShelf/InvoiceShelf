@@ -68,7 +68,7 @@ class SendPaymentMail extends Mailable
         if ($renderer) {
             $message->attachData(
                 $renderer->output(),
-                $payload['payment']['payment_number'].'.pdf'
+                $payload['attach']['filename'] ?? $payload['payment']['payment_number'].'.pdf'
             );
         }
 
