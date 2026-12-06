@@ -91,6 +91,17 @@ test('day-interval expressions validate positive day counts within bounds', func
         ->and(Cadence::isValid('@every 14w'))->toBeFalse();
 });
 
+test('a day interval is accepted only in its exact form, as the forms compare it as text', function () {
+    expect(Cadence::isValid('@EVERY 14D'))->toBeFalse()
+        ->and(Cadence::isValid('@every  14d'))->toBeFalse()
+        ->and(Cadence::isValid(' @every 14d'))->toBeFalse()
+        ->and(Cadence::isValid('@every 14d '))->toBeFalse()
+        ->and(Cadence::isValid("@every\t14d"))->toBeFalse()
+        ->and(Cadence::isValid("@every\n14d"))->toBeFalse()
+        ->and(Cadence::isValid("@every 14d\n"))->toBeFalse()
+        ->and(Cadence::isValid('@every 99999d'))->toBeFalse();
+});
+
 test('every 2 weeks repeats every 14 days across month and year boundaries', function () {
     expect(upcomingLocal('@every 14d', '2026-10-26', 'UTC', 5))
         ->toBe(['2026-11-09', '2026-11-23', '2026-12-07', '2026-12-21', '2027-01-04'])

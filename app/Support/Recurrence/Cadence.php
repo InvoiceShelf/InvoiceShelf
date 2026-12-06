@@ -158,15 +158,22 @@ final class Cadence
         return $dates;
     }
 
+    /**
+     * The days of a day interval, or null when the frequency is not one.
+     *
+     * Only the exact form `@every <N>d` is accepted, lower case with one
+     * space, because the value is stored as given and the schedule forms
+     * recognise a preset by comparing it as a string.
+     */
     private static function intervalDays(string $frequency): ?int
     {
-        if (preg_match('/^@every\s+([1-9]\d*)d$/i', trim($frequency), $matches) !== 1) {
+        if (preg_match('/^@every ([1-9]\d{0,3})d\z/', $frequency, $matches) !== 1) {
             return null;
         }
 
         $days = (int) $matches[1];
 
-        return $days >= 1 && $days <= self::MAX_INTERVAL_DAYS ? $days : null;
+        return $days <= self::MAX_INTERVAL_DAYS ? $days : null;
     }
 
     /**
