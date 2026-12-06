@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "InvoiceShelf API",
-        "version": "3.0.0-alpha.17",
+        "version": "3.0.0-alpha.18",
         "description": "REST API for InvoiceShelf \u2014 open-source invoicing & expense tracking. Authenticate with a Sanctum personal access token (Authorization: Bearer <token>). Company-scoped endpoints additionally require a `company` header carrying the company ID."
     },
     "servers": [
@@ -18380,8 +18380,8 @@
         "/search/user": {
             "get": {
                 "operationId": "search.users",
-                "description": "KNOWN DEFECT, reproduced deliberately: the lookup is not scoped to a\ncompany. It backs the invite flow, which has to be able to find an\naccount that has no membership here yet, so it reads across the whole\ninstallation and discloses the existence and name of accounts belonging\nto other tenants. The only gate is the right to create a member.",
-                "summary": "Accounts whose email contains the given fragment",
+                "description": "Accounts of other companies stay out: this used to read across the whole\ninstallation and disclosed the name, email and phone of other tenants'\nusers to any company owner.",
+                "summary": "Members of the active company whose email contains the given fragment",
                 "tags": [
                     "Search"
                 ],
@@ -27656,6 +27656,26 @@
                                 "price": {
                                     "type": "integer"
                                 },
+                                "item_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "taxes": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "tax_type_id": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
                                 "custom_fields": {
                                     "type": "array",
                                     "items": {
@@ -27715,6 +27735,20 @@
                             "required": [
                                 "value"
                             ]
+                        }
+                    },
+                    "taxes": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "tax_type_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            }
                         }
                     }
                 },
@@ -28882,6 +28916,26 @@
                                 "price": {
                                     "type": "number"
                                 },
+                                "item_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "taxes": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "tax_type_id": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
                                 "custom_fields": {
                                     "type": "array",
                                     "items": {
@@ -28941,6 +28995,20 @@
                             "required": [
                                 "value"
                             ]
+                        }
+                    },
+                    "taxes": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "tax_type_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            }
                         }
                     }
                 },
@@ -30503,6 +30571,26 @@
                                         "null"
                                     ]
                                 },
+                                "item_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "taxes": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "tax_type_id": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
                                 "custom_fields": {
                                     "type": "array",
                                     "items": {
@@ -30556,6 +30644,20 @@
                             "required": [
                                 "value"
                             ]
+                        }
+                    },
+                    "taxes": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "tax_type_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            }
                         }
                     }
                 },

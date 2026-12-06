@@ -8,6 +8,7 @@ use App\Domains\Contacts\Contracts\CustomerAvatarManager;
 use App\Domains\Contacts\Http\Requests\CustomerPortal\CustomerProfileRequest;
 use App\Domains\Contacts\Http\Resources\CustomerPortal\CustomerResource;
 use App\Platform\Http\Controller;
+use App\Support\Media\SafeFileName;
 use Illuminate\Http\Request;
 
 class ProfileController extends Controller
@@ -38,7 +39,7 @@ class ProfileController extends Controller
             $this->customerAvatarManager->replace(
                 $customer,
                 $avatar->getPathname(),
-                $avatar->getClientOriginalName(),
+                SafeFileName::forUpload($avatar),
             );
         }
 

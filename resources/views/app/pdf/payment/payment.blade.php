@@ -351,7 +351,7 @@
                                 <td class="attribute-value"> &nbsp;{{ $allocation->invoice->invoice_number }}</td>
                             </tr>
                             <tr>
-                                <td class="attribute-label">@lang('customers.applied')</td>
+                                <td class="attribute-label">@lang('pdf_payment_applied_label')</td>
                                 <td class="attribute-value"> &nbsp;{!! format_money_pdf($allocation->amount, $allocation->invoice->currency) !!}</td>
                             </tr>
                         @endif
@@ -359,7 +359,7 @@
                     @php($unallocatedAmount = (int) $payment->amount - (int) $payment->allocations->sum('amount'))
                     @if ($unallocatedAmount > 0)
                         <tr>
-                            <td class="attribute-label">@lang('unapplied_credit')</td>
+                            <td class="attribute-label">@lang('pdf_payment_unapplied_credit_label')</td>
                             <td class="attribute-value"> &nbsp;{!! format_money_pdf($unallocatedAmount, $payment->customer->currency) !!}</td>
                         </tr>
                     @endif
