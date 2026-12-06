@@ -9,6 +9,7 @@ export {
   relativeTime,
   parseDate,
   isValidDate,
+  scheduleDateIn,
   DEFAULT_DATE_FORMAT,
   DEFAULT_DATETIME_FORMAT,
 } from './format-date'

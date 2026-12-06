@@ -124,6 +124,22 @@ test('saving a schedule works out its first run in the company time zone', funct
     expect($schedule->fresh()->next_invoice_at)->toBe('2026-06-20 22:00:00');
 });
 
+test('a schedule shows its next invoice date as the day where the company is', function () {
+    // Midnight on 1 July in Skopje, stored in UTC on the evening of 30 June.
+    $schedule = scheduledInvoice($this->companyId, ['next_invoice_at' => '2026-06-30 22:00:00']);
+    $unscheduled = scheduledInvoice($this->companyId, ['next_invoice_at' => null]);
+    $format = CompanySetting::getSetting('carbon_date_format', $this->companyId);
+
+    $this->getJson('/api/v1/recurring-invoices/'.$schedule->id)
+        ->assertSuccessful()
+        ->assertJsonPath('data.next_invoice_at', '2026-06-30 22:00:00')
+        ->assertJsonPath('data.formatted_next_invoice_at', Carbon::parse('2026-07-01')->translatedFormat($format));
+
+    $this->getJson('/api/v1/recurring-invoices/'.$unscheduled->id)
+        ->assertSuccessful()
+        ->assertJsonPath('data.formatted_next_invoice_at', null);
+});
+
 test('editing a schedule keeps its next run, so the period already billed is not billed again', function () {
     $schedule = scheduledInvoice($this->companyId, ['frequency' => '0 0 1 * *', 'next_invoice_at' => '2026-05-31 22:00:00']);
     artisan('recurring-invoices:generate')->assertSuccessful();

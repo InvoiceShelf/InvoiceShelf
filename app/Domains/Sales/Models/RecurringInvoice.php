@@ -163,12 +163,19 @@ class RecurringInvoice extends Model implements RecurringSchedule
     }
 
     /**
-     * The moment the next invoice is due, written in the company's date format
-     * and in the language the application is running in.
+     * The day the next invoice is due where the company is, written in the
+     * company's date format and in the language the application is running
+     * in. The column holds a moment in the application's zone (UTC), so a
+     * midnight run east of UTC is stored on the evening before.
      */
-    public function getFormattedNextInvoiceAtAttribute()
+    public function getFormattedNextInvoiceAtAttribute(): ?string
     {
-        return Carbon::parse($this->next_invoice_at)->translatedFormat($this->companyDateFormat());
+        if (! $this->next_invoice_at) {
+            return null;
+        }
+
+        return Carbon::parse(Cadence::localDate($this->next_invoice_at, $this->scheduleTimeZone()))
+            ->translatedFormat($this->companyDateFormat());
     }
 
     /**
