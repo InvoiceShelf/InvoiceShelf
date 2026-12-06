@@ -13,6 +13,7 @@ use App\Domains\Receivables\Contracts\PaymentPdfDataProvider;
 use App\Domains\Receivables\Events\PaymentRecorded;
 use App\Domains\Receivables\Models\Payment;
 use App\Platform\Mail\Contracts\MailConfigurator;
+use App\Platform\Pdf\Application\PdfFilenameService;
 use App\Platform\Pdf\Facades\Pdf;
 use App\Platform\Pdf\Rendering\PdfMetadata;
 use App\Platform\Pdf\Rendering\PdfTemplateUtils;
@@ -31,6 +32,7 @@ class PaymentService implements PaymentPdfDataProvider
         private readonly PaymentNumberAssigner $paymentNumberAssigner,
         private readonly PaymentExchangeRateRecorder $paymentExchangeRateRecorder,
         private readonly PaymentEmailSender $paymentEmailSender,
+        private readonly PdfFilenameService $pdfFilenames,
     ) {}
 
     /**
@@ -160,7 +162,10 @@ class PaymentService implements PaymentPdfDataProvider
         $data['user'] = $payment->customer->toArray();
         $data['company'] = Company::find($payment->company_id);
         $data['body'] = $payment->getEmailBody($data['body']);
-        $data['attach']['data'] = ($payment->getEmailAttachmentSetting()) ? $this->getPdfData($payment) : null;
+        $data['attach'] = [
+            'data' => $payment->getEmailAttachmentSetting() ? $this->getPdfData($payment) : null,
+            'filename' => $this->pdfFilenames->filename($payment, 'payment'),
+        ];
 
         return $data;
     }

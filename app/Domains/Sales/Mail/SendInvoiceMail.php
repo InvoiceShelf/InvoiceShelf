@@ -68,7 +68,7 @@ class SendInvoiceMail extends Mailable
         if ($pdf) {
             $message->attachData(
                 $pdf->output(),
-                $payload['invoice']['invoice_number'].'.pdf'
+                $payload['attach']['filename'] ?? $payload['invoice']['invoice_number'].'.pdf'
             );
         }
 

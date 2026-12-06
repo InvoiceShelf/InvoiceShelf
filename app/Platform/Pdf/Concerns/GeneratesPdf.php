@@ -6,6 +6,7 @@ use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Contacts\Models\Address;
 use App\Platform\Operations\Models\Setting;
 use App\Platform\Pdf\Application\FontService;
+use App\Platform\Pdf\Application\PdfFilenameService;
 use App\Platform\Pdf\Rendering\PdfHtmlSanitizer;
 use App\Platform\Storage\Models\FileDisk;
 use Carbon\Carbon;
@@ -37,7 +38,6 @@ trait GeneratesPdf
         // URL — never satisfies this check and is rendered again instead.
         if ($archived && file_exists($archived['path'])) {
             $body = file_get_contents($archived['path']);
-            $file_name = $archived['file_name'];
         } else {
             $language = CompanySetting::getSetting('language', $this->company_id);
 
@@ -51,12 +51,14 @@ trait GeneratesPdf
             // looked healthy, while anything that validates the bytes (PDF/A
             // conformance, text extraction) choked on them.
             $body = $this->getPDFData()->output();
-            $file_name = $this->{$collection_name.'_number'}.'.pdf';
         }
+
+        $filenames = app(PdfFilenameService::class);
+        $file_name = $filenames->filename($this, $collection_name);
 
         return response($body, 200)
             ->header('Content-Type', 'application/pdf')
-            ->header('Content-Disposition', sprintf('inline; filename="%s"', $file_name));
+            ->header('Content-Disposition', $filenames->disposition($file_name));
     }
 
     /**
