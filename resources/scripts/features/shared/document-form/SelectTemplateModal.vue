@@ -4,7 +4,7 @@ import { useModalStore } from '@/scripts/stores/modal.store'
 import { useUserStore } from '@/scripts/stores/user.store'
 
 interface ModalData {
-  templates: Array<{ name: string; path?: string }>
+  templates: Array<{ name: string; label?: string; path?: string; thumbnail?: string | null }>
   store: { setTemplate: (name: string) => void; isEdit?: boolean; [key: string]: unknown }
   storeProp: string
   isMarkAsDefault: boolean
@@ -106,11 +106,20 @@ function closeModal(): void {
               :value="template.name"
               class="sr-only"
             />
-            <img
-              :src="template.path"
-              alt=""
-              class="w-full min-h-[100px]"
-            />
+            <div v-if="template.path || template.thumbnail" class="template-preview">
+              <img v-if="template.path" :src="template.path" alt="" class="h-full w-full object-contain" />
+              <iframe
+                v-else
+                :srcdoc="template.thumbnail ?? undefined"
+                :title="template.label ?? template.name"
+                sandbox=""
+                tabindex="-1"
+                aria-hidden="true"
+              />
+            </div>
+            <div v-else class="template-preview grid place-content-center bg-surface-muted">
+              <BaseIcon name="DocumentTextIcon" class="h-8 w-8 text-muted" aria-hidden="true" />
+            </div>
             <img
               v-if="selectedTemplate === template.name"
               alt=""
@@ -120,7 +129,7 @@ function closeModal(): void {
             />
             <span
               :class="[
-                'w-full p-1 bg-surface-muted text-sm text-center absolute bottom-0 start-0',
+                'w-full p-1 bg-surface-muted text-sm text-center mt-auto',
                 {
                   'text-primary-600 bg-primary-100':
                     selectedTemplate === template.name,
@@ -128,7 +137,7 @@ function closeModal(): void {
                 },
               ]"
             >
-              {{ template.name }}
+              {{ template.label ?? template.name }}
             </span>
           </label>
         </div>
@@ -163,3 +172,21 @@ function closeModal(): void {
     </div>
   </BaseModal>
 </template>
+
+<style scoped>
+.template-preview {
+  aspect-ratio: 794 / 1123;
+  container-type: inline-size;
+  overflow: hidden;
+}
+
+.template-preview iframe {
+  display: block;
+  width: 794px;
+  height: 1123px;
+  border: 0;
+  pointer-events: none;
+  transform: scale(tan(atan2(100cqw, 794px)));
+  transform-origin: top left;
+}
+</style>

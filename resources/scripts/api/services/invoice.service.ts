@@ -59,7 +59,9 @@ export interface SendPreviewParams {
 
 export interface InvoiceTemplate {
   name: string
+  label?: string
   path: string
+  thumbnail?: string | null
 }
 
 export interface InvoiceTemplatesResponse {
