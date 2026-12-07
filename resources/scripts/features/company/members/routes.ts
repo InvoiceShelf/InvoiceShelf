@@ -10,6 +10,15 @@ const memberRoutes: RouteRecordRaw[] = [
       isOwner: true,
     },
   },
+  {
+    path: 'members/:id/edit',
+    name: 'members.edit',
+    component: () => import('./views/MemberEditView.vue'),
+    meta: {
+      requiresAuth: true,
+      isOwner: true,
+    },
+  },
 ]
 
 export default memberRoutes
