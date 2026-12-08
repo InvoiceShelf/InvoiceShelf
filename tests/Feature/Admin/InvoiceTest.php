@@ -9,6 +9,7 @@ use App\Domains\Sales\Http\Controllers\Company\InvoicesController;
 use App\Domains\Sales\Http\Requests\ChangeInvoiceStatusRequest;
 use App\Domains\Sales\Http\Requests\InvoicesRequest;
 use App\Domains\Sales\Mail\SendInvoiceMail;
+use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use App\Domains\Taxation\Models\Tax;
@@ -870,3 +871,48 @@ test('the other retrospective edit modes still allow editing a sent unpaid invoi
         ->assertOk()
         ->assertJsonPath('data.allow_edit', true);
 })->with(['allow', 'disable_on_invoice_partial_paid', 'disable_on_invoice_paid']);
+
+function taxInclusiveInvoice(): Invoice
+{
+    return Invoice::factory()
+        ->hasItems(1, ['price' => 12000, 'quantity' => 1, 'total' => 12000])
+        ->hasTaxes(1, ['amount' => 2000])
+        ->create([
+            'tax_included' => true,
+            'tax_per_item' => 'NO',
+            'discount_type' => 'fixed',
+            'discount_val' => 0,
+            'discount' => 0,
+            'sub_total' => 12000,
+            'tax' => 2000,
+            'total' => 12000,
+        ]);
+}
+
+test('converting a tax-inclusive invoice keeps its prices tax-inclusive', function () {
+    $invoice = taxInclusiveInvoice();
+
+    $estimateId = postJson("api/v1/invoices/{$invoice->id}/convert-to-estimate")
+        ->assertStatus(201)
+        ->json('data.id');
+
+    $estimate = Estimate::findOrFail($estimateId);
+
+    expect((bool) $estimate->tax_included)->toBeTrue()
+        ->and($estimate->only(['sub_total', 'tax', 'total']))->toEqual(['sub_total' => 12000, 'tax' => 2000, 'total' => 12000])
+        ->and($estimate->taxes()->pluck('amount')->all())->toEqual([2000]);
+});
+
+test('cloning a tax-inclusive invoice keeps its prices tax-inclusive', function () {
+    $invoice = taxInclusiveInvoice();
+
+    $cloneId = postJson("api/v1/invoices/{$invoice->id}/clone")
+        ->assertStatus(201)
+        ->json('data.id');
+
+    $clone = Invoice::findOrFail($cloneId);
+
+    expect((bool) $clone->tax_included)->toBeTrue()
+        ->and($clone->only(['sub_total', 'tax', 'total']))->toEqual(['sub_total' => 12000, 'tax' => 2000, 'total' => 12000])
+        ->and($clone->taxes()->pluck('amount')->all())->toEqual([2000]);
+});
