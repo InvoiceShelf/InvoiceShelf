@@ -47,6 +47,7 @@ export const useMailDriverStore = (useWindow = false) => {
         mail_username: '',
         mail_password: '',
         mail_encryption: '',
+        mail_scheme: '',
         from_mail: '',
         from_name: '',
       },

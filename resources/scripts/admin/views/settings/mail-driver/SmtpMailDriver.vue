@@ -95,7 +95,7 @@
         :content-loading="isFetchingInitialData"
       >
         <BaseMultiselect
-          v-model.trim="mailDriverStore.smtpConfig.mail_encryption"
+          v-model.trim="mailDriverStore.smtpConfig.mail_scheme"
           :content-loading="isFetchingInitialData"
           :options="schemes"
           :searchable="true"

@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\FileDisk;
 use App\Models\Setting;
 use App\Space\InstallUtils;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 
@@ -68,7 +69,7 @@ class AppConfigProvider extends ServiceProvider
                         Config::set('mail.mailers.smtp.username', $mailSettings['mail_username'] ?? null);
                         Config::set('mail.mailers.smtp.password', $mailSettings['mail_password'] ?? null);
                         Config::set('mail.mailers.smtp.encryption', $mailSettings['mail_encryption'] ?? 'none');
-                        Config::set('mail.mailers.smtp.scheme', $mailSettings['mail_scheme'] ?? null);
+                        Config::set('mail.mailers.smtp.scheme', $this->smtpScheme($mailSettings));
                         Config::set('mail.mailers.smtp.url', $mailSettings['mail_url'] ?? null);
                         Config::set('mail.mailers.smtp.timeout', $mailSettings['mail_timeout'] ?? null);
                         Config::set('mail.mailers.smtp.local_domain', $mailSettings['mail_local_domain'] ?? null);
@@ -108,6 +109,25 @@ class AppConfigProvider extends ServiceProvider
             // Silently fail if database is not available (during installation, migrations, etc.)
             // This prevents the application from breaking during setup
         }
+    }
+
+    /**
+     * Resolve the SMTP scheme from the stored mail settings.
+     *
+     * The mail settings page used to store the chosen scheme in
+     * mail_encryption, so when mail_scheme is empty a smtp or smtps value
+     * found there is used instead. Any other value lets Laravel pick the
+     * scheme from the port.
+     */
+    protected function smtpScheme(Collection $mailSettings): ?string
+    {
+        $scheme = $mailSettings['mail_scheme'] ?? null;
+
+        if (blank($scheme)) {
+            $scheme = $mailSettings['mail_encryption'] ?? null;
+        }
+
+        return in_array($scheme, ['smtp', 'smtps'], true) ? $scheme : null;
     }
 
     /**
