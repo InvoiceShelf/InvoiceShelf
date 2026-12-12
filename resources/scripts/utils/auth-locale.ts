@@ -18,16 +18,29 @@ const STORAGE_KEY = 'auth_language'
 
 /** Match a BCP 47 browser language to an InvoiceShelf locale code. */
 export function matchAuthLocale(language: string, supported: readonly string[]): string | undefined {
-  const tag = language.toLowerCase().replace(/_/g, '-')
-  const exact = supported.find(code => code.toLowerCase().replace(/_/g, '-') === tag)
+  let parsed: Intl.Locale
+  try {
+    parsed = new Intl.Locale(language.replace(/_/g, '-'))
+  } catch {
+    return undefined
+  }
+
+  const find = (tag: string): string | undefined =>
+    supported.find(code => code.toLowerCase().replace(/_/g, '-') === tag.toLowerCase())
+
+  const exact = find(parsed.baseName)
   if (exact) return exact
 
-  const parts = tag.split('-')
-  const base = parts[0]
-  if (base === 'zh' && (parts.includes('hans') || parts.includes('cn') || parts.includes('sg'))) {
-    return supported.includes('zh_CN') ? 'zh_CN' : supported.find(code => code === 'zh')
+  // Script takes precedence over region for Chinese. For example, a user
+  // who explicitly asks for Traditional Chinese in mainland China gets zh.
+  if (parsed.language === 'zh') {
+    const simplified = parsed.script === 'Hans' ||
+      (parsed.script !== 'Hant' && ['CN', 'SG'].includes(parsed.region ?? ''))
+    return (simplified ? find('zh-cn') : find('zh')) ?? find('zh')
   }
-  return supported.find(code => code.toLowerCase() === base)
+
+  return (parsed.region ? find(`${parsed.language}-${parsed.region}`) : undefined) ??
+    find(parsed.language)
 }
 
 /** Explicit choice > configured default > browser preferences > English. */

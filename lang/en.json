@@ -204,7 +204,8 @@
     "step_of": "Step {step} of {count}",
     "actions_for": "Actions for {name}",
     "select_named": "Select {name}",
-    "about_page": "About {page}"
+    "about_page": "About {page}",
+    "powered_by": "Powered by {brand}"
   },
   "dashboard": {
     "load_failed": "The dashboard could not be loaded.",

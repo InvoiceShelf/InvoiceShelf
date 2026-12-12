@@ -101,7 +101,9 @@ async function changeLanguage(event: Event): Promise<void> {
   changingLanguage.value = true
   try {
     await window.loadLanguage?.(code)
-    rememberAuthLocale(code)
+    if (locale.value === code) {
+      rememberAuthLocale(code)
+    }
   } finally {
     changingLanguage.value = false
   }

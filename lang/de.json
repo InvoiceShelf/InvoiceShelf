@@ -204,7 +204,8 @@
     "step_of": "Schritt {step} von {count}",
     "actions_for": "Aktionen für {name}",
     "select_named": "{name} auswählen",
-    "about_page": "Über {page}"
+    "about_page": "Über {page}",
+    "powered_by": "Bereitgestellt von {brand}"
   },
   "dashboard": {
     "load_failed": "Die Übersicht konnte nicht geladen werden.",

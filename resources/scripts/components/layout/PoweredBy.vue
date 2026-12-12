@@ -14,16 +14,17 @@ const showLogo = computed<boolean>(() => props.logo !== null && brand?.name === 
 </script>
 
 <template>
-  <span v-if="brand" class="inline-flex items-center gap-1">
-    Powered by
-    <a
-      :href="brand.url"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="font-medium text-primary-500 transition-colors hover:text-primary-600"
-    >
-      <img v-if="showLogo" :src="logo ?? undefined" :alt="brand.name" class="h-4" />
-      <template v-else>{{ brand.name }}</template>
-    </a>
-  </span>
+  <i18n-t v-if="brand" keypath="general.powered_by" scope="global" tag="span" class="inline-flex items-center gap-1">
+    <template #brand>
+      <a
+        :href="brand.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-medium text-primary-500 transition-colors hover:text-primary-600"
+      >
+        <img v-if="showLogo" :src="logo ?? undefined" :alt="brand.name" class="h-4" />
+        <template v-else>{{ brand.name }}</template>
+      </a>
+    </template>
+  </i18n-t>
 </template>
