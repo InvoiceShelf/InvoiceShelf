@@ -63,7 +63,7 @@
     </div>
 
     <p v-if="ssoError" class="mt-3 text-sm text-danger" role="alert">
-      {{ ssoError }}
+      {{ t(ssoError) }}
     </p>
 
     <div
@@ -123,7 +123,7 @@ function isServerRedirectPath(path: string): boolean {
   )
 }
 
-const rules = {
+const rules = computed(() => ({
   email: {
     required: helpers.withMessage(t('validation.required'), required),
     email: helpers.withMessage(t('validation.email_incorrect'), email),
@@ -131,7 +131,7 @@ const rules = {
   password: {
     required: helpers.withMessage(t('validation.required'), required),
   },
-}
+}))
 
 // Single sign-on, when the server has it set up (SsoLogin::clientState()).
 // The button carries `next` along; the server checks it with PostLoginRedirect.
@@ -189,7 +189,7 @@ async function onSubmit(): Promise<void> {
 
     notificationStore.showNotification({
       type: 'success',
-      message: 'Logged in successfully.',
+      message: t('general.login_successfully'),
     })
   } catch (err: unknown) {
     const { handleApiError } = await import('../../../utils/error-handling')
@@ -208,7 +208,7 @@ onMounted(() => {
   const error = ssoLogin?.error ? SSO_ERRORS[ssoLogin.error] : undefined
 
   if (error) {
-    ssoError.value = t(error)
+    ssoError.value = error
   }
 
   // The error belongs to the sign-in that just came back, not to later visits

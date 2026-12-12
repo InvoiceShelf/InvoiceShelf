@@ -11,6 +11,7 @@ declare module 'vue-router' {
     isCustomerPortal?: boolean
     customerPortalGuest?: boolean
     isInstallation?: boolean
+    isAuthPage?: boolean
     menuParent?: string
     title?: string
     /** Set by extensions.registerPage: the module slug that owns the route. */
