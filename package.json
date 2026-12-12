@@ -14,6 +14,7 @@
     "preview:client": "vite preview --config vite.client.config.ts --port 4173 --strictPort",
     "serve": "vite preview",
     "test": "eslint ./resources/scripts",
+    "test:auth-locale": "node --test tests/frontend/auth-locale.test.ts",
     "lint": "eslint ./resources/scripts --max-warnings 0",
     "lint:fix": "eslint ./resources/scripts --fix",
     "typecheck": "vue-tsc --noEmit",

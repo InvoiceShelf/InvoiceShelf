@@ -5,6 +5,7 @@ import App_ from './App.vue'
 import router from './router'
 import { createAppI18n, mergeMessageObjects, setI18nLanguage } from './plugins/i18n'
 import type { AppI18n } from './plugins/i18n'
+import { preferredAuthLocale } from './utils/auth-locale'
 import { createAppPinia } from './plugins/pinia'
 import { installTooltipDirective } from './plugins/tooltip'
 import { defineGlobalComponents } from './global-components'
@@ -123,6 +124,16 @@ export default class InvoiceShelf {
       } catch {
         // Locale file missing or load failed — fall back to en, no-op.
       }
+    }
+
+    // Select the public sign-in language before entering an auth page.
+    // The authenticated bootstrap still owns the user's/company's language.
+    if (!__INVOICESHELF_CLIENT__) {
+      router.beforeEach(async (to, from) => {
+        if (to.meta.isAuthPage && !from.meta.isAuthPage) {
+          await this.loadLanguage(preferredAuthLocale())
+        }
+      })
     }
 
     // Install plugins

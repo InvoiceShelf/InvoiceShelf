@@ -44,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { required, email, helpers } from '@vuelidate/validators'
 import { useVuelidate } from '@vuelidate/core'
 import { useI18n } from 'vue-i18n'
@@ -67,12 +67,12 @@ const formData = reactive<ForgotPasswordForm>({
 const isSent = ref<boolean>(false)
 const isLoading = ref<boolean>(false)
 
-const rules = {
+const rules = computed(() => ({
   email: {
     required: helpers.withMessage(t('validation.required'), required),
     email: helpers.withMessage(t('validation.email_incorrect'), email),
   },
-}
+}))
 
 const v$ = useVuelidate(rules, formData)
 
@@ -90,7 +90,7 @@ async function onSubmit(): Promise<void> {
 
     notificationStore.showNotification({
       type: 'success',
-      message: 'Mail sent successfully',
+      message: t('general.send_mail_successfully'),
     })
 
     isSent.value = true

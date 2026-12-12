@@ -2,6 +2,7 @@ import { createI18n } from 'vue-i18n'
 import type { I18n, I18nOptions } from 'vue-i18n'
 import en from '../../../lang/en.json'
 import { applyDirection } from '../utils/direction'
+import { createLatestRequest } from '../utils/latest-request'
 
 /**
  * Locale-to-filename mapping for language files whose filename does
@@ -23,6 +24,9 @@ const languageCache = new Map<string, Record<string, unknown>>()
 const additionalMessages = new Map<string, Record<string, unknown>>()
 
 let activeI18n: AppI18n | null = null
+
+/** Keep asynchronous language switches ordered per i18n instance. */
+const languageRequests = new WeakMap<object, ReturnType<typeof createLatestRequest>>()
 
 function isMessageObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -119,11 +123,25 @@ export async function setI18nLanguage(
   i18n: I18n<Record<string, unknown>, Record<string, unknown>, Record<string, unknown>, string, false>,
   locale: string
 ): Promise<void> {
+  let begin = languageRequests.get(i18n)
+  if (!begin) {
+    begin = createLatestRequest()
+    languageRequests.set(i18n, begin)
+  }
+  const isLatest = begin()
+
   if (!loadedLanguages.has(locale)) {
     const messages = await loadLanguageMessages(locale)
-    i18n.global.setLocaleMessage(locale, messages)
+    if (loadedLanguages.has(locale)) {
+      i18n.global.setLocaleMessage(locale, messages)
+    } else {
+      // A failed import already falls back to English; keep the active
+      // locale and reading direction consistent with the displayed text.
+      locale = 'en'
+    }
   }
 
+  if (!isLatest()) return
   i18n.global.locale.value = locale
 
   // Screen readers pick their voice and pronunciation from the page language,

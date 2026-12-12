@@ -11,6 +11,7 @@ export const authRoutes: RouteRecordRaw[] = [
   {
     path: '/login',
     component: AuthLayout,
+    meta: { isAuthPage: true },
     children: [
       {
         path: '',
