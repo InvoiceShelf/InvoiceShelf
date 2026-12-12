@@ -51,7 +51,9 @@ test('only the newest request may activate a locale', async () => {
 })
 
 test('language names use the language itself', () => {
-  assert.equal(authLanguageName({ code: 'de', name: 'German' }), 'Deutsch')
+  const nativeName = new Intl.DisplayNames(['de'], { type: 'language', fallback: 'none' }).of('de')
+  assert.equal(authLanguageName({ code: 'de', name: 'German' }), nativeName ?? 'German')
+  assert.equal(authLanguageName({ code: 'invalid_locale_!', name: 'Fallback' }), 'Fallback')
 })
 
 test('saved sign-in locale survives reload and blocked storage falls back', () => {

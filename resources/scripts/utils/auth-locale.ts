@@ -87,7 +87,7 @@ export function rememberAuthLocale(locale: string): void {
 export function authLanguageName(language: AuthLanguage): string {
   const tag = language.code.replace(/_/g, '-')
   try {
-    return new Intl.DisplayNames([tag], { type: 'language' }).of(tag) ?? language.name
+    return new Intl.DisplayNames([tag], { type: 'language', fallback: 'none' }).of(tag) ?? language.name
   } catch {
     return language.name
   }
