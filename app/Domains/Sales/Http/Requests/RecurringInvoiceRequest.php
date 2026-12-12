@@ -163,18 +163,17 @@ class RecurringInvoiceRequest extends FormRequest
      *
      * The submitted sub-total, tax and grand total are thrown away and worked
      * out again from the line items, because every invoice this schedule mints
-     * inherits them. The stored currency is always the contact's; the
-     * submitted currency id only decides whether an exchange rate is carried
-     * or pinned at one.
+     * inherits them. The stored currency is always the contact's, and so is
+     * the currency that decides whether the exchange rate is carried or pinned
+     * at one; a submitted currency id decides nothing.
      */
     public function getRecurringInvoicePayload()
     {
         $company = $this->header('company');
 
         $companyCurrency = CompanySetting::getSetting('currency', $company);
-        $submittedCurrency = $this->currency_id;
-        $rate = $companyCurrency != $submittedCurrency ? $this->exchange_rate : 1;
         $contactCurrency = Customer::find($this->customer_id)->currency_id;
+        $rate = (string) $contactCurrency !== (string) $companyCurrency ? $this->exchange_rate : 1;
 
         $nextRun = RecurringInvoice::getNextInvoiceDate(
             $this->frequency,
