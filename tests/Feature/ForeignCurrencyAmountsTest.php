@@ -294,3 +294,96 @@ test('partial credits preserve allocated base amounts instead of rounding each c
         ->and(array_sum($baseAmounts))->toBe(-5)
         ->and((string) $invoice->fresh()->base_due_amount)->toBe('0');
 });
+
+/**
+ * Write a document of the given kind for $customer through the API and return
+ * the stored record. $kind is invoice, estimate or recurring invoice.
+ */
+function writeDocumentForCurrencyCheck(string $kind, Customer $customer, array $changes, ?object $existing = null): object
+{
+    $payload = foreignCurrencyInvoicePayload($customer);
+    $endpoint = '/api/v1/invoices';
+    $model = Invoice::class;
+
+    if ($kind === 'estimate') {
+        $payload = foreignCurrencyEstimatePayload($customer);
+        $endpoint = '/api/v1/estimates';
+        $model = Estimate::class;
+    } elseif ($kind === 'recurring invoice') {
+        unset($payload['invoice_number'], $payload['invoice_date'], $payload['due_date']);
+        $payload = array_merge($payload, [
+            'starts_at' => now()->addDay()->toDateString(), 'send_automatically' => false,
+            'frequency' => '0 0 * * *', 'limit_by' => 'NONE', 'status' => 'ACTIVE',
+        ]);
+        $endpoint = '/api/v1/recurring-invoices';
+        $model = RecurringInvoice::class;
+    }
+
+    foreach ($changes as $key => $value) {
+        if ($value === null) {
+            unset($payload[$key]);
+        } else {
+            $payload[$key] = $value;
+        }
+    }
+
+    $response = $existing
+        ? test()->putJson($endpoint.'/'.$existing->id, $payload)
+        : test()->postJson($endpoint, $payload);
+    $response->assertSuccessful();
+
+    return $existing ? $existing->fresh() : $model::latest('id')->firstOrFail();
+}
+
+/**
+ * The company-currency amounts a document carries: the header's, which a
+ * recurring template does not keep, and its first line's.
+ *
+ * @return array<string, string>
+ */
+function baseAmountsOf(object $document): array
+{
+    $amounts = ['line' => (string) $document->items()->firstOrFail()->getRawOriginal('base_total')];
+
+    if (! $document instanceof RecurringInvoice) {
+        $amounts['total'] = (string) $document->getRawOriginal('base_total');
+        $amounts['sub_total'] = (string) $document->getRawOriginal('base_sub_total');
+    }
+
+    if ($document instanceof Invoice) {
+        $amounts['due'] = (string) $document->getRawOriginal('base_due_amount');
+    }
+
+    return $amounts;
+}
+
+test('a document for a customer billed in the company currency is stored at rate 1 when currency_id is left out', function (string $kind) {
+    // The API contract does not list currency_id: the stored currency comes
+    // from the customer. The rate has to follow that same currency, or the
+    // document is kept with no rate and zero company-currency amounts.
+    $local = Customer::factory()->create([
+        'company_id' => $this->company->id,
+        'currency_id' => CompanySetting::getSetting('currency', $this->company->id),
+    ]);
+
+    $document = writeDocumentForCurrencyCheck($kind, $local, ['currency_id' => null, 'exchange_rate' => null]);
+    expect((float) $document->exchange_rate)->toBe(1.0)
+        ->and(array_unique(baseAmountsOf($document)))->toBe(['line' => '10660']);
+
+    $document = writeDocumentForCurrencyCheck($kind, $local, ['currency_id' => null, 'exchange_rate' => null], $document);
+    expect((float) $document->exchange_rate)->toBe(1.0)
+        ->and(array_unique(baseAmountsOf($document)))->toBe(['line' => '10660']);
+})->with(['invoice', 'estimate', 'recurring invoice']);
+
+test('a document for a customer billed in another currency converts at the given rate whatever currency_id says', function (string $kind) {
+    $homeCurrency = (int) CompanySetting::getSetting('currency', $this->company->id);
+
+    $document = writeDocumentForCurrencyCheck($kind, $this->customer, ['currency_id' => $homeCurrency, 'exchange_rate' => '1.125']);
+    expect($document->currency_id)->toBe($this->eur->id)
+        ->and((float) $document->exchange_rate)->toBe(1.125)
+        ->and(array_unique(baseAmountsOf($document)))->toBe(['line' => '11993']);
+
+    $document = writeDocumentForCurrencyCheck($kind, $this->customer, ['currency_id' => $homeCurrency, 'exchange_rate' => '1.5'], $document);
+    expect((float) $document->exchange_rate)->toBe(1.5)
+        ->and(array_unique(baseAmountsOf($document)))->toBe(['line' => '15990']);
+})->with(['invoice', 'estimate', 'recurring invoice']);

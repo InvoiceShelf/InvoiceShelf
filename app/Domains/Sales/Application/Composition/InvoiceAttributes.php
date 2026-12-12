@@ -19,7 +19,9 @@ final class InvoiceAttributes
     /**
      * Totals are recomputed from the submitted lines (GHSA-8c69): whatever
      * sub_total / total / tax the client sent is discarded. The document is
-     * always denominated in the customer's currency, and it is never allowed
+     * always denominated in the customer's currency, and the submitted rate is
+     * used only when that currency is not the company's (a currency_id in the
+     * input decides nothing, as it is not part of the contract). It is never allowed
      * to declare itself a credit note: those are minted by the credit-note
      * service alone.
      *
@@ -28,7 +30,8 @@ final class InvoiceAttributes
      */
     public static function fromInput(array $input, int|string|null $companyId, ?int $creatorId): array
     {
-        $rate = CompanySetting::getSetting('currency', $companyId) != ($input['currency_id'] ?? null)
+        $customer = Customer::find($input['customer_id'] ?? null);
+        $rate = (string) $customer?->currency_id !== (string) CompanySetting::getSetting('currency', $companyId)
             ? ($input['exchange_rate'] ?? null)
             : 1;
 
@@ -67,7 +70,7 @@ final class InvoiceAttributes
             'base_sub_total' => MoneyConversion::toBaseMinor($sums['sub_total'], $rate),
             'base_tax' => MoneyConversion::toBaseMinor($sums['tax'], $rate),
             'base_due_amount' => MoneyConversion::toBaseMinor($sums['total'], $rate),
-            'currency_id' => Customer::find($input['customer_id'] ?? null)->currency_id,
+            'currency_id' => $customer->currency_id,
         ]);
     }
 }
