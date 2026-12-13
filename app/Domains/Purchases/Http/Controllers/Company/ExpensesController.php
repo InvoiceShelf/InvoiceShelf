@@ -90,7 +90,7 @@ class ExpensesController extends Controller
             attributes: $request->getExpensePayload(),
             taxes: $request->input('taxes'),
             receipt: $this->receipt($request),
-            removeReceipt: (bool) $request->input('is_attachment_receipt_removed'),
+            removeReceipt: $request->boolean('is_attachment_receipt_removed'),
             customFields: $this->customFields($request),
         );
 
