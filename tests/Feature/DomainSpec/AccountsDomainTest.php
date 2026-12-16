@@ -120,14 +120,14 @@ it('scopes the role listing to the active company through the role-scope mechani
     ])->assertSuccessful()->json('data');
     expect(DB::table('roles')->distinct()->count('scope'))->toBeGreaterThan(1);
 
-    // Despite taking a company_id filter, the listing is bounded by the active
-    // company's role scope: the default listing shows only the active company's
-    // roles, and a foreign company_id can only narrow that to nothing.
+    // The listing is forced to the active (header) company: a company_id
+    // parameter is ignored, so naming another company still lists only the
+    // active company's roles rather than crossing the tenant boundary.
     $default = collect(getJson('/api/v1/roles')->assertOk()->json('data'));
     expect($default->count())->toBe(DB::table('roles')->where('scope', $this->companyId)->count());
 
     $foreign = collect(getJson('/api/v1/roles?company_id='.$second['id'])->json('data'));
-    expect($foreign->count())->toBe(0);
+    expect($foreign->pluck('name')->all())->toBe($default->pluck('name')->all());
 });
 
 it('syncs role abilities as grant-listed, revoke-unlisted', function () {
@@ -149,6 +149,12 @@ it('syncs role abilities as grant-listed, revoke-unlisted', function () {
 });
 
 it('logs in case-insensitively and issues a bearer token', function () {
+    // The seeder no longer creates the admin with a known password (it is
+    // random unless INSTALL_ADMIN_PASSWORD is set); give the seeded admin
+    // the password this test signs in with.
+    User::query()->where('email', 'admin@invoiceshelf.com')->firstOrFail()
+        ->forceFill(['password' => 'invoiceshelf@123'])->save();
+
     app('auth')->forgetGuards();
     $this->flushHeaders();
 
