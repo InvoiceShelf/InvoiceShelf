@@ -50,7 +50,6 @@ class BootstrapController extends Controller
         BouncerFacade::refreshFor($current_user);
 
         $global_settings = Setting::getSettings([
-            'api_token',
             'admin_portal_theme',
             'admin_portal_logo',
             'login_page_logo',
@@ -59,6 +58,13 @@ class BootstrapController extends Controller
             'admin_page_title',
             'copyright_text',
         ]);
+
+        // The marketplace api_token is an instance credential: only the
+        // users who may manage modules (company owners) ever need it in
+        // the browser. Every other member used to receive it here.
+        if ($current_user->can('manage modules')) {
+            $global_settings->put('api_token', Setting::getSettings(['api_token'])->get('api_token'));
+        }
 
         return response()->json([
             'current_user' => new UserResource($current_user),
