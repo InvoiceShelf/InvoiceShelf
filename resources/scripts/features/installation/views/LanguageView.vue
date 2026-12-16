@@ -26,6 +26,21 @@
         />
       </BaseInputGroup>
 
+      <div class="mt-6">
+        <BaseInputGroup
+          :label="$t('wizard.installation_token')"
+          :help-text="$t('wizard.installation_token_desc')"
+        >
+          <BaseInput
+            v-model.trim="installationToken"
+            type="password"
+            name="installation_token"
+            autocomplete="off"
+            @input="saveInstallationToken"
+          />
+        </BaseInputGroup>
+      </div>
+
       <BaseButton
         type="submit"
         :loading="isSaving"
@@ -47,6 +62,8 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { required, helpers } from '@vuelidate/validators'
 import useVuelidate from '@vuelidate/core'
+import { LS_KEYS } from '@/scripts/config/constants'
+import * as localStore from '@/scripts/utils/local-storage'
 import { installClient } from '../../../api/install-client'
 import { useInstallationFeedback } from '../use-installation-feedback'
 
@@ -75,6 +92,12 @@ const STORAGE_KEY = 'install_language'
 const isFetchingInitialData = ref<boolean>(true)
 const isSaving = ref<boolean>(false)
 const languages = ref<LanguageOption[]>([])
+
+const installationToken = ref(localStore.get<string>(LS_KEYS.INSTALLATION_TOKEN) ?? '')
+
+function saveInstallationToken(): void {
+  localStore.set(LS_KEYS.INSTALLATION_TOKEN, installationToken.value.trim())
+}
 
 const formData = reactive<{ language: string }>({
   language: localStorage.getItem(STORAGE_KEY) ?? 'en',
