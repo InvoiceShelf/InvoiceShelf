@@ -96,10 +96,16 @@ class Expense extends Model implements HasMedia
 
     /**
      * The one media collection an expense owns.
+     *
+     * Receipts are financial documents: keep them on the private local
+     * disk regardless of the media/FileDisk default. The default disk can
+     * be public with sequential paths ({mediaId}/{filename}), so a receipt
+     * URL was guessable without credentials; views already go through the
+     * authorized receipt controllers.
      */
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('receipts');
+        $this->addMediaCollection('receipts')->useDisk('local');
     }
 
     /*

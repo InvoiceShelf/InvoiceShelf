@@ -65,8 +65,9 @@ class EloquentCustomFieldValueWriter implements CustomFieldValueWriter
      * own says so through `customFieldCompanyId()`, because a company itself
      * carries no `company_id`; one that belongs to several, as a user does,
      * relies on the caller passing the company it is acting for. Without a
-     * company a slug cannot be resolved at all, since it is unique only
-     * within one.
+     * company no definition can be resolved at all: a slug is unique only
+     * within a company, and an id alone does not prove the definition
+     * belongs to this record.
      */
     private function definitionFor(Model $valuable, array $field, int|string|null $companyId): ?CustomField
     {
@@ -87,13 +88,11 @@ class EloquentCustomFieldValueWriter implements CustomFieldValueWriter
             ? $valuable->customFieldCompanyId()
             : $valuable->getAttribute('company_id'));
 
-        if ($company !== null) {
-            $query->where('company_id', $company);
-        } elseif ($id === null) {
-            // A slug is unique only within a company, so resolving one
-            // without knowing the company would be a guess. An id is not.
+        if ($company === null) {
             return null;
         }
+
+        $query->where('company_id', $company);
 
         return $query->first();
     }

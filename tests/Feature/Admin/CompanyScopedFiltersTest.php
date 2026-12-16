@@ -2,7 +2,11 @@
 
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
+use App\Domains\Metadata\Models\Note;
+use App\Domains\Money\Models\Currency;
+use App\Domains\Money\Models\ExchangeRateProvider;
 use App\Domains\Purchases\Models\Expense;
+use App\Domains\Sales\Application\SerialNumberService;
 use App\Domains\Sales\Models\Invoice;
 use Illuminate\Support\Facades\Artisan;
 use Laravel\Sanctum\Sanctum;
@@ -92,4 +96,60 @@ test('roles index ignores a foreign company_id and rejects raw order expressions
 
     $ownRole->delete();
     $foreignRole->delete();
+});
+
+test('saving a default note does not clear other companies defaults', function () {
+    $foreignNote = Note::create([
+        'company_id' => $this->theirs->id,
+        'type' => 'Invoice',
+        'name' => 'foreign-default',
+        'notes' => 'foreign default notes',
+        'is_default' => true,
+    ]);
+
+    \Pest\Laravel\postJson('/api/v1/notes', [
+        'type' => 'Invoice',
+        'name' => 'own-default',
+        'notes' => 'own default notes',
+        'is_default' => true,
+    ])->assertCreated();
+
+    expect((bool) $foreignNote->fresh()->is_default)->toBeTrue();
+});
+
+test('exchange rate lookup never calls another companys provider', function () {
+    ExchangeRateProvider::factory()->create([
+        'company_id' => $this->theirs->id,
+        'active' => true,
+        'driver' => 'open_exchange_rate',
+        'key' => 'foreign-key',
+        'currencies' => ['USD'],
+        'driver_config' => [],
+    ]);
+
+    $currency = Currency::where('code', 'USD')->firstOrFail();
+
+    getJson("/api/v1/currencies/{$currency->id}/exchange-rate")
+        ->assertOk()
+        ->assertJsonPath('error', 'no_exchange_rate_available');
+});
+
+test('expense receipts are stored on the private disk', function () {
+    $expense = Expense::factory()->create(['company_id' => $this->mine->id]);
+
+    expect($expense->getMediaCollection('receipts')->diskName)->toBe('local');
+});
+
+test('serial numbers are not seeded from another companys document', function () {
+    $foreign = Invoice::factory()->create([
+        'company_id' => $this->theirs->id,
+        'sequence_number' => 42,
+    ]);
+
+    $service = app(SerialNumberService::class)
+        ->setModel(Invoice::class)
+        ->setCompany($this->mine->id)
+        ->setModelObject($foreign->id);
+
+    expect($service->nextSequenceNumber)->toBeNull();
 });
