@@ -7,6 +7,8 @@ use App\Models\Invoice;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Laravel\Sanctum\Sanctum;
+use Silber\Bouncer\BouncerFacade;
+use Silber\Bouncer\Database\Role;
 
 use function Pest\Laravel\getJson;
 
@@ -70,6 +72,30 @@ test('admin invoice_id filter stays inside the active company', function () {
         ->assertOk()
         ->assertJsonPath('data', [])
         ->assertDontSee($this->foreignInvoice->invoice_number);
+});
+
+test('roles index ignores a foreign company_id and rejects raw order expressions', function () {
+    BouncerFacade::scope()->to($this->mine->id);
+    $ownRole = Role::create(['name' => 'own-company-role']);
+    BouncerFacade::scope()->to($this->theirs->id);
+    $foreignRole = Role::create(['name' => 'foreign-company-role']);
+
+    $this->withHeaders(['company' => $this->mine->id]);
+    Sanctum::actingAs($this->user, ['*']);
+
+    getJson("/api/v1/roles?company_id={$this->theirs->id}")
+        ->assertOk()
+        ->assertSee('own-company-role')
+        ->assertDontSee('foreign-company-role');
+    // A raw ORDER BY expression must fall back to the safe default sort
+    // instead of reaching SQL (blind injection sink).
+    getJson('/api/v1/roles?orderByField='.urlencode('(CASE WHEN (SELECT 1)=1 THEN name ELSE created_at END)').'&orderBy=desc')
+        ->assertOk()
+        ->assertSee('own-company-role')
+        ->assertDontSee('foreign-company-role');
+
+    $ownRole->delete();
+    $foreignRole->delete();
 });
 
 test('expense search stays inside the active company', function () {
