@@ -299,9 +299,8 @@ class Expense extends Model implements HasMedia
      * Run every listed filter that carries a value.
      *
      * Order is load-bearing: the clauses land in the query in the order
-     * written here, and both the expense-id filter and the search contribute
-     * an OR, which makes everything queued before them part of that
-     * alternative. A filter sent as an empty string, a zero or a null counts
+     * written here, and every filter narrows the query in place.
+     * A filter sent as an empty string, a zero or a null counts
      * as not sent at all, and a half-open date range narrows nothing.
      */
     public function scopeApplyFilters(Builder $query, array $filters): void
@@ -345,25 +344,22 @@ class Expense extends Model implements HasMedia
     }
 
     /**
-     * Widen a listing to also take in one specific expense.
+     * Narrow to one specific expense.
      *
-     * The column is deliberately left unqualified: the listing query joins the
-     * contacts and headings tables, so this is the clause that decides whether
-     * an id filter is answerable at all.
+     * Table-qualified so joined listings cannot hit an ambiguous id column,
+     * and a plain where() so it cannot escape a company scope.
      */
     public function scopeWhereExpense(Builder $query, int $expense_id): void
     {
-        $query->orWhere('id', $expense_id);
+        $query->where('expenses.id', $expense_id);
     }
 
     /**
      * Free-text search over the note and the heading name.
      *
-     * Each whitespace-separated term contributes two alternatives that are
-     * added to the query side by side rather than grouped, so a multi-term
-     * search reads as "heading OR note AND heading OR note" and widens the
-     * result set instead of narrowing it. That is what the listing has always
-     * done and what its callers expect.
+     * Each whitespace-separated term contributes a grouped pair of
+     * alternatives (heading name or note), so every term narrows the result
+     * set and cannot escape a preceding company scope.
      */
     public function scopeWhereSearch(Builder $query, string $search): void
     {
@@ -372,8 +368,10 @@ class Expense extends Model implements HasMedia
         foreach ($terms as $term) {
             $needle = self::wildcard($term);
 
-            $query->whereHas('category', fn ($heading) => $heading->where('name', 'LIKE', $needle))
-                ->orWhere('notes', 'LIKE', $needle);
+            $query->where(function ($query) use ($needle) {
+                $query->whereHas('category', fn ($heading) => $heading->where('name', 'LIKE', $needle))
+                    ->orWhere('notes', 'LIKE', $needle);
+            });
         }
     }
 

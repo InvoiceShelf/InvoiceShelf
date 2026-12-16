@@ -1,0 +1,71 @@
+<?php
+
+use App\Domains\Accounts\Models\Company;
+use App\Domains\Accounts\Models\User;
+use App\Domains\Purchases\Models\Expense;
+use App\Domains\Sales\Models\Invoice;
+use Illuminate\Support\Facades\Artisan;
+use Laravel\Sanctum\Sanctum;
+
+use function Pest\Laravel\getJson;
+
+/**
+ * The `*_id` list filters were orWhere() scopes. In the admin invoice
+ * list, chained after whereCompany() with nothing after it, SQL
+ * precedence turned "company = mine AND id = X" into
+ * "company = mine OR id = X": naming another company's invoice id
+ * returned that invoice in full. All of them are plain, table-qualified
+ * where() now. Regression tests for the C1 port from 2.x.
+ */
+beforeEach(function () {
+    Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
+    Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
+
+    $this->user = User::find(1);
+    $this->mine = $this->user->companies()->firstOrFail();
+    $this->theirs = Company::factory()->create();
+
+    $this->withHeaders(['company' => $this->mine->id]);
+    Sanctum::actingAs($this->user, ['*']);
+});
+
+test('admin invoice_id filter stays inside the active company', function () {
+    $foreign = Invoice::factory()->create(['company_id' => $this->theirs->id]);
+    $own = Invoice::factory()->create(['company_id' => $this->mine->id]);
+
+    getJson("/api/v1/invoices?invoice_id={$foreign->id}")
+        ->assertOk()
+        ->assertDontSee($foreign->invoice_number);
+
+    getJson("/api/v1/invoices?invoice_id={$own->id}")
+        ->assertOk()
+        ->assertSee($own->invoice_number);
+});
+
+test('expense search stays inside the active company', function () {
+    Expense::factory()->create([
+        'company_id' => $this->theirs->id,
+        'notes' => 'zebra-needle-note',
+    ]);
+    $own = Expense::factory()->create([
+        'company_id' => $this->mine->id,
+        'notes' => 'zebra-needle-note',
+    ]);
+
+    getJson('/api/v1/expenses?search=zebra-needle-note')
+        ->assertOk()
+        ->assertSee('zebra-needle-note')
+        ->assertDontSee('foreign-expense-marker');
+
+    // The foreign expense must not appear when only its marker matches.
+    Expense::factory()->create([
+        'company_id' => $this->theirs->id,
+        'notes' => 'foreign-expense-marker',
+    ]);
+
+    getJson('/api/v1/expenses?search=foreign-expense-marker')
+        ->assertOk()
+        ->assertDontSee('foreign-expense-marker');
+
+    expect($own->exists)->toBeTrue();
+});

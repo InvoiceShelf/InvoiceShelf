@@ -274,8 +274,7 @@ class Payment extends Model implements HasMedia
      * Run every listed filter that carries a value.
      *
      * Order is load-bearing: the clauses land in the query in the order
-     * written here, and the receipt-id filter contributes an OR, which makes
-     * everything queued before it part of that alternative. A filter sent as
+     * written here, and every filter narrows the query in place. A filter sent as
      * an empty string, a zero or a null counts as not sent at all.
      */
     public function scopeApplyFilters($query, array $filters)
@@ -371,15 +370,14 @@ class Payment extends Model implements HasMedia
     }
 
     /**
-     * Widen a listing to also take in one specific receipt.
+     * Narrow to one specific receipt.
      *
-     * The column is deliberately left unqualified: the listing query joins the
-     * contacts table, so this is the clause that decides whether an id filter
-     * is answerable at all.
+     * Table-qualified so joined listings (contacts) cannot hit an ambiguous
+     * id column, and a plain where() so it cannot escape a company scope.
      */
     public function scopeWherePayment($query, $payment_id)
     {
-        $query->orWhere('id', $payment_id);
+        $query->where('customer_payments.id', $payment_id);
     }
 
     /**
