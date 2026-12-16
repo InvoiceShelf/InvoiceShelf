@@ -25,6 +25,21 @@
         </BaseInputGroup>
       </div>
 
+      <div class="mb-6">
+        <BaseInputGroup
+          :label="$t('wizard.installation_token')"
+          :help-text="$t('wizard.installation_token_desc')"
+        >
+          <BaseInput
+            v-model.trim="installationToken"
+            type="password"
+            name="installation_token"
+            autocomplete="off"
+            @input="saveInstallationToken"
+          />
+        </BaseInputGroup>
+      </div>
+
       <BaseButton
         v-show="!isFetchingInitialData"
         :loading="isChangingLanguage"
@@ -44,6 +59,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useInstallationStore } from '@/scripts/admin/stores/installation.js'
+import Ls from '@/scripts/services/ls.js'
 
 const emit = defineEmits(['next'])
 
@@ -52,6 +68,11 @@ let isSaving = ref(false)
 let isChangingLanguage = ref(false)
 let languages = ref([])
 let currentLanguage = 'en'
+let installationToken = ref(Ls.get('installation.token') || '')
+
+function saveInstallationToken() {
+  Ls.set('installation.token', installationToken.value.trim())
+}
 
 const installationStore = useInstallationStore()
 
