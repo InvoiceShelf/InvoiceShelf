@@ -42,7 +42,12 @@ class SerialNumberFormatter
 
     public function setModelObject($id = null)
     {
-        $this->ob = $this->model::find($id);
+        // When a company is set, a model from another company must not seed
+        // the sequence: the next-number endpoint takes model_id from the
+        // request, and an unscoped find leaked foreign sequence numbers.
+        $this->ob = $this->company
+            ? $this->model::where('company_id', $this->company)->find($id)
+            : $this->model::find($id);
 
         if ($this->ob && $this->ob->sequence_number) {
             $this->nextSequenceNumber = $this->ob->sequence_number;
@@ -70,7 +75,9 @@ class SerialNumberFormatter
      */
     public function setCustomer($customer = null)
     {
-        $this->customer = Customer::find($customer);
+        $this->customer = $this->company
+            ? Customer::where('company_id', $this->company)->find($customer)
+            : Customer::find($customer);
 
         return $this;
     }

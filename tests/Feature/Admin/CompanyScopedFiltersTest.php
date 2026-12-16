@@ -1,9 +1,12 @@
 <?php
 
 use App\Models\Company;
+use App\Models\Currency;
 use App\Models\Customer;
+use App\Models\ExchangeRateProvider;
 use App\Models\Expense;
 use App\Models\Invoice;
+use App\Models\Note;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Laravel\Sanctum\Sanctum;
@@ -96,6 +99,52 @@ test('roles index ignores a foreign company_id and rejects raw order expressions
 
     $ownRole->delete();
     $foreignRole->delete();
+});
+
+test('saving a default note does not clear other companies\' defaults', function () {
+    $foreignNote = Note::create([
+        'company_id' => $this->theirs->id,
+        'type' => 'INVOICE',
+        'name' => 'foreign-default',
+        'notes' => 'foreign default notes',
+        'is_default' => true,
+    ]);
+
+    $this->withHeaders(['company' => $this->mine->id]);
+    Sanctum::actingAs($this->user, ['*']);
+
+    \Pest\Laravel\postJson('/api/v1/notes', [
+        'type' => 'INVOICE',
+        'name' => 'own-default',
+        'notes' => 'own default notes',
+        'is_default' => true,
+    ])->assertCreated();
+
+    expect((bool) $foreignNote->fresh()->is_default)->toBeTrue();
+});
+
+test('exchange rate lookup never calls another company\'s provider', function () {
+    ExchangeRateProvider::factory()->create([
+        'company_id' => $this->theirs->id,
+        'active' => true,
+        'driver' => 'openexchangerates',
+        'currencies' => ['USD'],
+    ]);
+
+    $this->withHeaders(['company' => $this->mine->id]);
+    Sanctum::actingAs($this->user, ['*']);
+
+    $currency = Currency::where('code', 'USD')->firstOrFail();
+
+    \Pest\Laravel\getJson("/api/v1/currencies/{$currency->id}/exchange-rate")
+        ->assertOk()
+        ->assertJsonPath('error', 'no_exchange_rate_available');
+});
+
+test('expense receipts are stored on the private disk', function () {
+    $expense = Expense::factory()->create(['company_id' => $this->mine->id]);
+
+    expect($expense->getMediaCollection('receipts')->diskName)->toBe('local');
 });
 
 test('expense search stays inside the active company', function () {

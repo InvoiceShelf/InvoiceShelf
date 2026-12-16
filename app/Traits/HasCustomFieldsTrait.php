@@ -28,7 +28,11 @@ trait HasCustomFieldsTrait
             if (! is_array($field)) {
                 $field = (array) $field;
             }
-            $customField = CustomField::find($field['id']);
+            $customField = CustomField::where('company_id', $this->company_id)->find($field['id']);
+
+            if (! $customField) {
+                continue;
+            }
 
             $customFieldValue = [
                 'type' => $customField->type,
@@ -48,7 +52,12 @@ trait HasCustomFieldsTrait
                 $field = (array) $field;
             }
 
-            $customField = CustomField::find($field['id']);
+            $customField = CustomField::where('company_id', $this->company_id)->find($field['id']);
+
+            if (! $customField) {
+                continue;
+            }
+
             $customFieldValue = $this->fields()->firstOrCreate([
                 'custom_field_id' => $customField->id,
                 'type' => $customField->type,

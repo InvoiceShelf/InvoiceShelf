@@ -25,6 +25,18 @@ class Expense extends Model implements HasMedia
 
     protected $guarded = ['id'];
 
+    /**
+     * Receipts are financial documents: keep them on the private disk.
+     * The media-library default disk is public with sequential paths
+     * ({mediaId}/{original filename}), so a receipt URL was guessable
+     * without any credentials. Views already go through the authorized
+     * receipt controllers, which read by path.
+     */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('receipts')->useDisk('local');
+    }
+
     protected $appends = [
         'formattedExpenseDate',
         'formattedCreatedAt',

@@ -590,7 +590,9 @@ class Invoice extends Model implements HasMedia
 
         $company = Company::find($this->company_id);
         $locale = CompanySetting::getSetting('language', $company->id);
-        $customFields = CustomField::where('model_type', 'Item')->get();
+        $customFields = CustomField::where('model_type', 'Item')
+            ->where('company_id', $this->company_id)
+            ->get();
 
         App::setLocale($locale);
 
