@@ -282,11 +282,14 @@ class RecurringInvoiceService
             ->setSequenceScope(['type' => Invoice::TYPE_INVOICE])
             ->setNextNumbers();
 
-        $days = intval(CompanySetting::getSetting('invoice_due_date_days', $recurringInvoice->company_id));
-
-        if (! $days || $days == 'null') {
-            $days = 7;
-        }
+        $settings = CompanySetting::getSettings(['invoice_due_date_days', 'language'], $recurringInvoice->company_id);
+        $days = (int) $settings->get('invoice_due_date_days') ?: 7;
+        $nextMonth = CarbonImmutable::parse($date)->startOfMonth()->addMonth()
+            ->locale($settings->get('language') ?: 'en');
+        $monthPlaceholders = [
+            '{{NEXT_MONTH_NAME}}' => $nextMonth->translatedFormat('F'),
+            '{{NEXT_MONTH_YEAR}}' => $nextMonth->format('Y'),
+        ];
 
         $newInvoice['creator_id'] = $recurringInvoice->creator_id;
         $newInvoice['invoice_date'] = $date;
@@ -308,7 +311,9 @@ class RecurringInvoiceService
         $newInvoice['discount_val'] = $recurringInvoice->discount_val;
         $newInvoice['discount'] = $recurringInvoice->discount;
         $newInvoice['discount_type'] = $recurringInvoice->discount_type;
-        $newInvoice['notes'] = $recurringInvoice->notes;
+        $newInvoice['notes'] = $recurringInvoice->notes === null
+            ? null
+            : strtr($recurringInvoice->notes, $monthPlaceholders);
         $newInvoice['exchange_rate'] = $recurringInvoice->exchange_rate;
         $newInvoice['sales_tax_type'] = $recurringInvoice->sales_tax_type;
         $newInvoice['sales_tax_address_type'] = $recurringInvoice->sales_tax_address_type;
@@ -331,7 +336,16 @@ class RecurringInvoiceService
         $invoice->save();
 
         $recurringInvoice->load('items.taxes');
-        $this->documentItemService->createItems($invoice, $recurringInvoice->items->toArray());
+        $items = $recurringInvoice->items->map(function ($item) use ($monthPlaceholders): array {
+            $attributes = $item->toArray();
+            $attributes['name'] = strtr($item->name, $monthPlaceholders);
+            $attributes['description'] = $item->description === null
+                ? null
+                : strtr($item->description, $monthPlaceholders);
+
+            return $attributes;
+        })->all();
+        $this->documentItemService->createItems($invoice, $items);
 
         if ($recurringInvoice->taxes()->exists()) {
             $this->documentItemService->createTaxes($invoice, $recurringInvoice->taxes->toArray());
