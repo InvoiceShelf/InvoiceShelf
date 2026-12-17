@@ -22,6 +22,7 @@ use App\Platform\Operations\Http\Middleware\CronJobMiddleware;
 use App\Platform\Operations\Http\Middleware\EnsureNotContainerized;
 use App\Platform\Operations\Installation\Http\Middleware\EnsureInstalled;
 use App\Platform\Operations\Installation\Http\Middleware\RedirectIfInstalled;
+use App\Platform\Operations\Installation\Http\Middleware\RequireInstallationToken;
 use App\Platform\Operations\Installation\Http\Middleware\UseInstallWizardTokenAuth;
 use App\Platform\Operations\Managed\EnsureModulesInstallable;
 use App\Platform\Operations\Managed\EnsureNotManaged;
@@ -106,6 +107,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'modules-installable' => EnsureModulesInstallable::class,
             'oauth.enabled' => EnsureOAuthServerEnabled::class,
             'pdf-auth' => PdfMiddleware::class,
+            'installation-token' => RequireInstallationToken::class,
             'redirect-if-installed' => RedirectIfInstalled::class,
             'redirect-if-unauthenticated' => RedirectIfUnauthorized::class,
             'super-admin' => SuperAdminMiddleware::class,

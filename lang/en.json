@@ -2151,6 +2151,8 @@
       "title": "Choose your language",
       "description": "Select language wizard to install InvoiceShelf"
     },
+    "installation_token": "Installation token",
+    "installation_token_desc": "Read this from storage/app/installation-token on the server. It proves you are the operator setting this instance up; without it the wizard cannot change anything.",
     "database": {
       "database": "Site URL & Database",
       "connection": "Database Connection",

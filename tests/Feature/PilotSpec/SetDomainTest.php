@@ -4,10 +4,15 @@
 // Spec: platform-operations-spec.md §3 (domain step, environment-file editing).
 // These tests edit the real environment file and restore it afterwards.
 
+use Illuminate\Support\Facades\File;
+
 use function Pest\Laravel\putJson;
 
 beforeEach(function () {
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
+    File::ensureDirectoryExists(dirname(storage_path('app/installation-token')));
+    File::put(storage_path('app/installation-token'), 'test-installation-token');
+    $this->withHeaders(['X-Installation-Token' => 'test-installation-token']);
     // CI has no .env; seed one the way an installer would so the
     // env-writing paths under test have a real file to work against.
     $this->envExisted = file_exists(base_path('.env'));

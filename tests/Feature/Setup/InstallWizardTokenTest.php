@@ -4,6 +4,7 @@ use App\Domains\Accounts\Models\User;
 use App\Platform\Operations\Installation\Authentication\InstallWizardAuth;
 use App\Platform\Operations\Models\Setting;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Laravel\Sanctum\PersonalAccessToken;
 
 use function Pest\Laravel\getJson;
@@ -18,6 +19,8 @@ use function Pest\Laravel\postJson;
 
 beforeEach(function () {
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
+    File::ensureDirectoryExists(dirname(storage_path('app/installation-token')));
+    File::put(storage_path('app/installation-token'), 'test-installation-token');
 
     $this->admin = User::query()->where('role', 'super admin')->firstOrFail();
     $this->company = $this->admin->companies()->firstOrFail();
@@ -30,6 +33,7 @@ function asBearer(string $token, bool $wizard, int $companyId): array
         'Authorization' => "Bearer {$token}",
         'company' => (string) $companyId,
         InstallWizardAuth::HEADER => $wizard ? InstallWizardAuth::HEADER_VALUE : null,
+        'X-Installation-Token' => 'test-installation-token',
     ]);
 }
 
@@ -60,7 +64,7 @@ test('finishing the wizard revokes its tokens', function () {
 });
 
 test('a wizard token expires on its own', function () {
-    $token = postJson('/api/v1/installation/login')->assertOk()->json('token');
+    $token = postJson('/api/v1/installation/login', [], ['X-Installation-Token' => 'test-installation-token'])->assertOk()->json('token');
 
     getJson('/api/v1/me', asBearer($token, true, $this->company->id))->assertOk();
 

@@ -140,9 +140,8 @@ class Item extends Model
         }
 
         if ($itemId = $filters->get('item_id')) {
-            // Applied last, and an OR: it widens the result set instead of
-            // narrowing it, reaching past every condition already on the
-            // query. Long-standing behaviour of the id filter, kept as is.
+            // Applied last. A plain, table-qualified where(), so it narrows
+            // inside every condition already on the query.
             $query->whereItem($itemId);
         }
 
@@ -190,12 +189,11 @@ class Item extends Model
     }
 
     /**
-     * Pull one specific item into the result set -- see the OR note in
-     * applyFilters(). The column is left unqualified here.
+     * Narrow to one specific item. Table-qualified, like every id filter.
      */
     public function scopeWhereItem(Builder $query, int $item_id): void
     {
-        $query->orWhere('id', '=', $item_id);
+        $query->where('items.id', '=', $item_id);
     }
 
     /**

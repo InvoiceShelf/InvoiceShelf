@@ -94,11 +94,8 @@ class NotesController extends Controller
      * A type can only have one default, so promoting one note clears the flag
      * on the rest.
      *
-     * KNOWN DEFECT, reproduced on purpose: "the rest" is narrowed by type and
-     * by "not this row" and by nothing else — no company narrowing — so saving
-     * a default note here also clears the default flag on other tenants' notes
-     * of the same type. The correction is scheduled to reach every install at
-     * once and is deliberately not made here.
+     * The sweep is company-scoped (whereCompany()): saving a default note
+     * must never clear another tenant's default of the same type.
      */
     private function demoteRivalDefaults(Note $note): void
     {
@@ -106,7 +103,8 @@ class NotesController extends Controller
             return;
         }
 
-        Note::where('id', '!=', $note->id)
+        Note::whereCompany()
+            ->where('id', '!=', $note->id)
             ->where('type', $note->type)
             ->where('is_default', true)
             ->update(['is_default' => false]);
