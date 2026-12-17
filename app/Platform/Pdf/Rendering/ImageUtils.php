@@ -3,6 +3,7 @@
 namespace App\Platform\Pdf\Rendering;
 
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 
 class ImageUtils
 {
@@ -13,6 +14,42 @@ class ImageUtils
      */
     public static function toBase64Src($path)
     {
+        // Company::logo_path is a URL when the default file disk is not a system disk
+        if (is_string($path) && (preg_match('#^https?://#i', $path) || str_starts_with($path, self::publicDiskUrlPath()))) {
+            $path = self::publicDiskPath($path);
+
+            if (! $path || ! File::isFile($path)) {
+                return '';
+            }
+        }
+
         return sprintf('data:%s;base64,%s', File::mimeType($path), base64_encode(File::get($path)));
+    }
+
+    /**
+     * The logo collection lives on the public disk, so a logo URL such as
+     * https://example.com/storage/5/logo.png maps back to a file there.
+     */
+    private static function publicDiskUrlPath(): string
+    {
+        return rtrim((string) parse_url((string) Storage::disk('public')->url(''), PHP_URL_PATH), '/').'/';
+    }
+
+    private static function publicDiskPath(string $url): ?string
+    {
+        $urlPath = rawurldecode((string) parse_url($url, PHP_URL_PATH));
+        $storageUrlPath = self::publicDiskUrlPath();
+
+        if ($storageUrlPath === '/' || ! str_starts_with($urlPath, $storageUrlPath)) {
+            return null;
+        }
+
+        $relative = substr($urlPath, strlen($storageUrlPath));
+
+        if ($relative === '' || in_array('..', explode('/', $relative), true)) {
+            return null;
+        }
+
+        return Storage::disk('public')->path($relative);
     }
 }
