@@ -167,9 +167,9 @@ Route::prefix('/v1')->group(function () {
     Route::middleware(['redirect-if-installed'])->prefix('installation')->group(function () {
         Route::get('/wizard-step', [OnboardingWizardController::class, 'getStep']);
 
-        Route::post('/wizard-step', [OnboardingWizardController::class, 'updateStep']);
+        Route::post('/wizard-step', [OnboardingWizardController::class, 'updateStep'])->middleware('installation-token');
 
-        Route::post('/wizard-language', [OnboardingWizardController::class, 'saveLanguage']);
+        Route::post('/wizard-language', [OnboardingWizardController::class, 'saveLanguage'])->middleware('installation-token');
 
         Route::get('/languages', [LanguagesController::class, 'languages']);
 
@@ -177,15 +177,15 @@ Route::prefix('/v1')->group(function () {
 
         Route::get('/permissions', [FilePermissionsController::class, 'permissions']);
 
-        Route::post('/database/config', [DatabaseConfigurationController::class, 'saveDatabaseEnvironment']);
+        Route::post('/database/config', [DatabaseConfigurationController::class, 'saveDatabaseEnvironment'])->middleware('installation-token');
 
         Route::get('/database/config', [DatabaseConfigurationController::class, 'getDatabaseEnvironment']);
 
-        Route::put('/set-domain', AppDomainController::class);
+        Route::put('/set-domain', AppDomainController::class)->middleware('installation-token');
 
-        Route::post('/login', LoginController::class);
+        Route::post('/login', LoginController::class)->middleware('installation-token');
 
-        Route::post('/finish', FinishController::class);
+        Route::post('/finish', FinishController::class)->middleware('installation-token');
     });
 
     Route::middleware(['auth:sanctum', 'company'])->group(function () {

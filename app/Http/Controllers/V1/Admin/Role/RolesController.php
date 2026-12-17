@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\RoleRequest;
 use App\Http\Resources\RoleResource;
 use App\Models\User;
+use App\Support\SafeOrderBy;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Silber\Bouncer\BouncerFacade;
@@ -22,12 +23,14 @@ class RolesController extends Controller
     {
         $this->authorize('viewAny', Role::class);
 
+        // SafeOrderBy, not orderBy(): the field/direction are request input
+        // and a raw orderBy() is a blind-SQLi sink (the one the GHSA-cp8p
+        // migration missed). The scope is always the active company - a
+        // company_id parameter must not list another company's roles.
         $roles = Role::when($request->has('orderByField'), function ($query) use ($request) {
-            return $query->orderBy($request['orderByField'], $request['orderBy']);
+            return SafeOrderBy::apply($query, $request['orderByField'], $request['orderBy']);
         })
-            ->when($request->company_id, function ($query) use ($request) {
-                return $query->where('scope', $request->company_id);
-            })
+            ->where('scope', $request->header('company'))
             ->get();
 
         return RoleResource::collection($roles);

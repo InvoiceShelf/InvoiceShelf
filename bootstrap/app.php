@@ -15,6 +15,7 @@ use App\Http\Middleware\PreventRequestForgery;
 use App\Http\Middleware\RedirectIfAuthenticated;
 use App\Http\Middleware\RedirectIfInstalled;
 use App\Http\Middleware\RedirectIfUnauthorized;
+use App\Http\Middleware\RequireInstallationToken;
 use App\Http\Middleware\ScopeBouncer;
 use App\Http\Middleware\TrimStrings;
 use App\Http\Middleware\TrustProxies;
@@ -79,6 +80,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'customer-portal' => CustomerPortalMiddleware::class,
             'guest' => RedirectIfAuthenticated::class,
             'install' => InstallationMiddleware::class,
+            'installation-token' => RequireInstallationToken::class,
             'not-containerized' => EnsureNotContainerized::class,
             'pdf-auth' => PdfMiddleware::class,
             'redirect-if-installed' => RedirectIfInstalled::class,

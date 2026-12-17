@@ -24,6 +24,16 @@ instance.interceptors.request.use(function (config) {
     config.headers.company = companyId
   }
 
+  // Mutating installation endpoints require the one-time setup token the
+  // operator reads from storage/app/installation-token on the server.
+  if (config.url && config.url.includes('/installation/')) {
+    const installationToken = Ls.get('installation.token')
+
+    if (installationToken) {
+      config.headers['X-Installation-Token'] = installationToken
+    }
+  }
+
   return config
 })
 

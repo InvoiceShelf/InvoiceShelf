@@ -144,7 +144,7 @@ class Estimate extends Model implements HasMedia
 
     public function scopeWhereEstimate($query, $estimate_id)
     {
-        $query->orWhere('id', $estimate_id);
+        $query->where('estimates.id', $estimate_id);
     }
 
     public function scopeWhereSearch($query, $search)
@@ -421,7 +421,9 @@ class Estimate extends Model implements HasMedia
 
         $company = Company::find($this->company_id);
         $locale = CompanySetting::getSetting('language', $company->id);
-        $customFields = CustomField::where('model_type', 'Item')->get();
+        $customFields = CustomField::where('model_type', 'Item')
+            ->where('company_id', $this->company_id)
+            ->get();
 
         App::setLocale($locale);
 
