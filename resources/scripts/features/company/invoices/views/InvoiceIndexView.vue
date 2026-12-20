@@ -247,6 +247,12 @@
             >
               {{ $t('invoices.credit_note') }}
             </span>
+            <ExtensionSlot
+              name="entity"
+              entity="invoice"
+              area="listRows"
+              :context="invoiceListRowContext(row.data)"
+            />
           </template>
 
           <template #cell-invoice_date="{ row }">
@@ -339,8 +345,13 @@
       </div>
     </template>
 
+    <component
+      :is="activeExtensionView.component"
+      v-else-if="activeExtensionView"
+    />
+
     <!-- Recurring invoices section -->
-    <template v-else-if="canViewRecurring">
+    <template v-else-if="viewMode === 'recurring' && canViewRecurring">
       <!-- Empty State -->
       <BaseEmptyPlaceholder
         v-show="showRecurringEmptyScreen"
@@ -473,7 +484,7 @@
 <script setup lang="ts">
 import BaseViewSwitcher, { type ViewSwitcherOption } from '@/scripts/components/base/BaseViewSwitcher.vue'
 import type { ColumnDef } from '@/scripts/components/table/DataTable.vue'
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { debouncedWatch } from '@vueuse/core'
@@ -483,6 +494,13 @@ import InvoiceDropdown from '../components/InvoiceDropdown.vue'
 import SendInvoiceModal from '../components/SendInvoiceModal.vue'
 import CreditNoteModal from '../components/CreditNoteModal.vue'
 import RecurringInvoiceDropdown from '../../recurring-invoices/components/RecurringInvoiceDropdown.vue'
+import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
+import {
+  entityListRowContext,
+  entityListViews,
+  loadEntityListMetadata,
+} from '@/scripts/extensions/runtime'
+import type { EntityRecord } from '@/scripts/extensions/types'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDialogStore } from '../../../../stores/dialog.store'
 import type { Invoice } from '../../../../types/domain/invoice'
@@ -526,6 +544,8 @@ const dialogStore = useDialogStore()
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
+const moduleInvoiceViews = entityListViews('invoice')
+const invoiceRowMetadata = ref<Record<number, Record<string, unknown>>>({})
 
 // ----------------------------------------------------------------
 // Recurring invoice ability
@@ -539,10 +559,20 @@ const canViewRecurring = computed<boolean>(() => {
 // View mode toggle
 // ----------------------------------------------------------------
 
-const storedViewMode = localStorage.getItem('invoiceViewMode') as 'one-time' | 'recurring' | null
-const viewMode = ref<'one-time' | 'recurring'>(
+const storedViewMode = localStorage.getItem('invoiceViewMode')
+const viewMode = ref<string>(
   storedViewMode === 'recurring' && !canViewRecurring.value ? 'one-time' : (storedViewMode ?? 'one-time')
 )
+const activeExtensionView = computed(() => {
+  const id = viewMode.value.startsWith('extension:') ? viewMode.value.slice('extension:'.length) : ''
+  return moduleInvoiceViews.value.find((view) => view.id === id)
+})
+
+watch(moduleInvoiceViews, () => {
+  if (viewMode.value.startsWith('extension:') && !activeExtensionView.value) {
+    viewMode.value = 'one-time'
+  }
+})
 
 onMounted(() => {
   if (route.query.view === 'recurring' && canViewRecurring.value) {
@@ -554,11 +584,17 @@ onMounted(() => {
 const invoiceViews = computed<ViewSwitcherOption[]>(() => [
   {value: 'one-time', label: t('view_switcher.one_time'), icon: 'DocumentTextIcon'},
   ...(canViewRecurring.value ? [{value: 'recurring', label: t('view_switcher.recurring'), icon: 'ArrowPathIcon'}] : []),
+  ...moduleInvoiceViews.value.map((view) => ({
+    value: `extension:${view.id}`,
+    label: view.label,
+    icon: view.icon,
+  })),
 ])
 
 function setViewMode(mode: string): void {
-  if (mode !== 'one-time' && mode !== 'recurring') return
+  if (mode !== 'one-time' && mode !== 'recurring' && !mode.startsWith('extension:')) return
   if (mode === 'recurring' && !canViewRecurring.value) return
+  if (mode.startsWith('extension:') && !moduleInvoiceViews.value.some((view) => `extension:${view.id}` === mode)) return
   viewMode.value = mode
   localStorage.setItem('invoiceViewMode', mode)
   router.replace({
@@ -710,6 +746,33 @@ function invoiceLink(row: { id?: number | string }): string {
   return `/admin/invoices/${row.id}/view`
 }
 
+function toEntityRecord(invoice: Invoice): EntityRecord {
+  return Object.freeze({
+    entity: 'invoice',
+    id: invoice.id,
+    number: invoice.invoice_number,
+    status: invoice.status,
+    paid_status: invoice.paid_status,
+    type: invoice.type,
+    customer_id: invoice.customer_id,
+    total: invoice.total,
+    due_amount: invoice.due_amount,
+    currency_code: invoice.currency?.code ?? null,
+    related_invoice_id: invoice.related_invoice_id,
+  })
+}
+
+function invoiceListRowContext(invoice: Invoice) {
+  const record = toEntityRecord(invoice)
+
+  return entityListRowContext(
+    record,
+    invoiceRowMetadata.value[invoice.id] ?? {},
+    (ability) => userStore.hasAbilities(ability),
+    refreshTable,
+  )
+}
+
 debouncedWatch(filters, () => setFilters(), { debounce: 500 })
 
 onUnmounted(() => {
@@ -760,10 +823,12 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
 
   isRequestOngoing.value = true
   const response = await invoiceStore.fetchInvoices(data)
+  const invoices = response.data.data
+  invoiceRowMetadata.value = await loadEntityListMetadata('invoice', invoices.map(toEntityRecord))
   isRequestOngoing.value = false
 
   return {
-    data: response.data.data,
+    data: invoices,
     pagination: {
       totalPages: response.data.meta.last_page,
       currentPage: page,

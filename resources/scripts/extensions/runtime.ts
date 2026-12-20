@@ -10,6 +10,11 @@ import type {
   ComponentExtensionContribution,
   CreateActionContribution,
   EntityActionPlacement,
+  EntityListColumnContribution,
+  EntityListFilterContribution,
+  EntityListMetadataContribution,
+  EntityListRowContext,
+  EntityListViewContribution,
   EntitySaveHookContribution,
   ExtensionEntity,
   InvoiceShelfExtensionApi,
@@ -27,7 +32,7 @@ type ComponentSlot =
   | 'richEditorToolbarActions'
 
 /** The record slots: an action in one placement, a detail-page panel, or a form section. */
-export type EntitySlot = `actions:${EntityActionPlacement}` | 'panels' | 'formSections'
+export type EntitySlot = `actions:${EntityActionPlacement}` | 'panels' | 'formSections' | 'listRows'
 
 /** Registry key of one record slot, such as `panels:invoice`. */
 export function entitySlotKey(slot: EntitySlot, entity: ExtensionEntity): string {
@@ -113,6 +118,10 @@ export class ExtensionRegistry {
   /** Record slot contributions keyed by `entitySlotKey()`. */
   readonly entityComponents = shallowRef<Record<string, RegisteredComponentContribution[]>>({})
   readonly entitySaveHooks = shallowRef<Record<string, EntitySaveHookContribution[]>>({})
+  readonly entityListViews = shallowRef<Record<string, EntityListViewContribution[]>>({})
+  readonly entityListMetadata = shallowRef<Record<string, EntityListMetadataContribution[]>>({})
+  readonly entityListColumns = shallowRef<Record<string, EntityListColumnContribution[]>>({})
+  readonly entityListFilters = shallowRef<Record<string, EntityListFilterContribution[]>>({})
   readonly createActions = shallowRef<CreateActionContribution[]>([])
   readonly companySettingsNavigation = shallowRef<SettingsNavigationContribution[]>([])
   readonly adminSettingsNavigation = shallowRef<SettingsNavigationContribution[]>([])
@@ -181,6 +190,53 @@ export class ExtensionRegistry {
 
       return () => {
         this.entitySaveHooks.value = withoutEntry(this.entitySaveHooks.value, entity, entry)
+      }
+    })
+  }
+
+  registerEntityListView(contribution: EntityListViewContribution): () => void {
+    assertContributionId(contribution.id)
+    const entry = { ...contribution, component: markRaw(contribution.component) }
+    return this.track(() => {
+      this.entityListViews.value = withEntry(this.entityListViews.value, entry.entity, entry)
+      return () => {
+        this.entityListViews.value = withoutEntry(this.entityListViews.value, entry.entity, entry)
+      }
+    })
+  }
+
+  registerEntityListMetadata(contribution: EntityListMetadataContribution): () => void {
+    assertContributionId(contribution.id)
+    const entry = { ...contribution }
+    return this.track(() => {
+      this.entityListMetadata.value = withEntry(this.entityListMetadata.value, entry.entity, entry)
+      return () => {
+        this.entityListMetadata.value = withoutEntry(this.entityListMetadata.value, entry.entity, entry)
+      }
+    })
+  }
+
+  registerEntityListColumn(contribution: EntityListColumnContribution): () => void {
+    assertContributionId(contribution.id)
+    const entry = {
+      ...contribution,
+      component: contribution.component ? markRaw(contribution.component) : undefined,
+    }
+    return this.track(() => {
+      this.entityListColumns.value = withEntry(this.entityListColumns.value, entry.entity, entry)
+      return () => {
+        this.entityListColumns.value = withoutEntry(this.entityListColumns.value, entry.entity, entry)
+      }
+    })
+  }
+
+  registerEntityListFilter(contribution: EntityListFilterContribution): () => void {
+    assertContributionId(contribution.id)
+    const entry = { ...contribution, component: markRaw(contribution.component) }
+    return this.track(() => {
+      this.entityListFilters.value = withEntry(this.entityListFilters.value, entry.entity, entry)
+      return () => {
+        this.entityListFilters.value = withoutEntry(this.entityListFilters.value, entry.entity, entry)
       }
     })
   }
@@ -277,6 +333,26 @@ class ExtensionApi implements InvoiceShelfExtensionApi {
 
   registerEntitySaveHook(entity: ExtensionEntity, contribution: EntitySaveHookContribution): () => void {
     return extensionRegistry.registerEntitySaveHook(entity, contribution)
+  }
+
+  registerEntityListView(contribution: EntityListViewContribution): () => void {
+    return extensionRegistry.registerEntityListView(contribution)
+  }
+
+  registerEntityListRow(entity: ExtensionEntity, contribution: ComponentExtensionContribution): () => void {
+    return extensionRegistry.registerEntityComponent(entitySlotKey('listRows', entity), contribution)
+  }
+
+  registerEntityListMetadata(contribution: EntityListMetadataContribution): () => void {
+    return extensionRegistry.registerEntityListMetadata(contribution)
+  }
+
+  registerEntityListColumn(contribution: EntityListColumnContribution): () => void {
+    return extensionRegistry.registerEntityListColumn(contribution)
+  }
+
+  registerEntityListFilter(contribution: EntityListFilterContribution): () => void {
+    return extensionRegistry.registerEntityListFilter(contribution)
   }
 
   registerCompanySettingsNavigation(contribution: SettingsNavigationContribution): () => void {
@@ -525,6 +601,57 @@ export function useEntityContributions(
 /** The visible save hooks for one record type, in priority order. */
 export function entitySaveHooks(entity: ExtensionEntity): EntitySaveHookContribution[] {
   return extensionItems(extensionRegistry.entitySaveHooks.value[entity] ?? [])
+}
+
+export function entityListViews(entity: ExtensionEntity): ComputedRef<EntityListViewContribution[]> {
+  return computed(() => extensionItems(extensionRegistry.entityListViews.value[entity] ?? []))
+}
+
+export function entityListColumns(entity: ExtensionEntity): ComputedRef<EntityListColumnContribution[]> {
+  return computed(() => extensionItems(extensionRegistry.entityListColumns.value[entity] ?? []))
+}
+
+export function entityListFilters(entity: ExtensionEntity): ComputedRef<EntityListFilterContribution[]> {
+  return computed(() => extensionItems(extensionRegistry.entityListFilters.value[entity] ?? []))
+}
+
+/** Load every visible provider once for this page. A provider failure is isolated from the host list. */
+export async function loadEntityListMetadata(
+  entity: ExtensionEntity,
+  records: readonly EntityRecord[],
+): Promise<Record<number, Record<string, unknown>>> {
+  const providers = extensionItems(extensionRegistry.entityListMetadata.value[entity] ?? [])
+  const results = await Promise.all(providers.map(async (provider) => {
+    try {
+      return await provider.load(records)
+    } catch (error) {
+      console.warn(`InvoiceShelf list metadata provider "${provider.id}" failed.`, error)
+      return {}
+    }
+  }))
+  const metadata: Record<number, Record<string, unknown>> = {}
+  for (const result of results) {
+    for (const [id, value] of Object.entries(result)) {
+      metadata[Number(id)] = { ...metadata[Number(id)], ...value }
+    }
+  }
+  return metadata
+}
+
+export function entityListRowContext(
+  record: EntityRecord,
+  metadata: Readonly<Record<string, unknown>>,
+  can: EntityListRowContext['can'],
+  refresh: EntityListRowContext['refresh'],
+): EntityListRowContext {
+  return Object.freeze({
+    entity: record.entity,
+    placement: 'list' as const,
+    record: () => record,
+    metadata: () => metadata,
+    can,
+    refresh,
+  })
 }
 
 function withEntry<T extends { id: string; priority?: number }>(
