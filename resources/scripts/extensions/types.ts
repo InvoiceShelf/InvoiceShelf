@@ -1,4 +1,11 @@
-import type { Component, ComponentExtensionContribution, EntityContext, EntityRecord, ExtensionEntity, InvoiceShelfExtensionApi as SdkInvoiceShelfExtensionApi } from '../../../vendor/invoiceshelf/modules/frontend/index'
+import type { Component } from 'vue'
+import type {
+  ComponentExtensionContribution,
+  EntityContext,
+  EntityRecord,
+  ExtensionEntity,
+  InvoiceShelfExtensionApi as SdkInvoiceShelfExtensionApi,
+} from '../../../vendor/invoiceshelf/modules/frontend/index'
 
 export type {
   BootstrapCompletedEvent,
@@ -13,7 +20,6 @@ export type {
   ExtensionContribution,
   ExtensionEntity,
   ExtensionVisibilityPredicate,
-  InvoiceShelfExtensionApi,
   InvoiceShelfExtensionEvents,
   PageChildContribution,
   PageContribution,

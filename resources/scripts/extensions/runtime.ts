@@ -15,6 +15,7 @@ import type {
   EntityListMetadataContribution,
   EntityListRowContext,
   EntityListViewContribution,
+  EntityRecord,
   EntitySaveHookContribution,
   ExtensionEntity,
   InvoiceShelfExtensionApi,
