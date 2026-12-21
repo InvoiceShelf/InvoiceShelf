@@ -39,7 +39,11 @@ export interface EntityListViewContribution {
   entity: ExtensionEntity
   label: string
   icon: string
-  component: Component
+  component?: Component
+  filter?: {
+    key: string
+    value: string
+  }
   priority?: number
   visible?: () => boolean
 }

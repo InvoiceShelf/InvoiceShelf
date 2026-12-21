@@ -197,7 +197,10 @@ export class ExtensionRegistry {
 
   registerEntityListView(contribution: EntityListViewContribution): () => void {
     assertContributionId(contribution.id)
-    const entry = { ...contribution, component: markRaw(contribution.component) }
+    const entry = {
+      ...contribution,
+      component: contribution.component ? markRaw(contribution.component) : undefined,
+    }
     return this.track(() => {
       this.entityListViews.value = withEntry(this.entityListViews.value, entry.entity, entry)
       return () => {

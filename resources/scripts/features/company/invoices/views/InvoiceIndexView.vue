@@ -17,7 +17,7 @@
 
       <template #actions>
         <BaseButton
-          v-show="viewMode === 'one-time' ? invoiceStore.invoiceTotalCount : recurringInvoiceStore.totalRecurringInvoices"
+          v-show="viewMode === 'recurring' ? recurringInvoiceStore.totalRecurringInvoices : invoiceStore.invoiceTotalCount"
           variant="primary-outline"
           :aria-expanded="showFilters"
           @click="toggleFilter"
@@ -50,7 +50,7 @@
 
     <!-- Filters (one-time) -->
     <BaseFilterWrapper
-      v-show="showFilters && viewMode === 'one-time'"
+      v-show="showFilters && (viewMode === 'one-time' || activeExtensionView?.filter)"
       :row-on-xl="true"
       @clear="clearFilter"
     >
@@ -151,7 +151,7 @@
     </BaseFilterWrapper>
 
     <!-- One-time invoices section -->
-    <template v-if="viewMode === 'one-time'">
+    <template v-if="viewMode === 'one-time' || activeExtensionView?.filter">
       <!-- Empty State -->
       <BaseEmptyPlaceholder
         v-show="showEmptyScreen"
@@ -347,7 +347,7 @@
 
     <component
       :is="activeExtensionView.component"
-      v-else-if="activeExtensionView"
+      v-else-if="activeExtensionView?.component"
     />
 
     <!-- Recurring invoices section -->
@@ -597,6 +597,7 @@ function setViewMode(mode: string): void {
   if (mode.startsWith('extension:') && !moduleInvoiceViews.value.some((view) => `extension:${view.id}` === mode)) return
   viewMode.value = mode
   localStorage.setItem('invoiceViewMode', mode)
+  tableKey.value += 1
   router.replace({
     query: mode === 'recurring' ? { view: 'recurring' } : {},
   })
@@ -660,8 +661,10 @@ const filters = reactive<InvoiceFilters>({
 })
 
 const showEmptyScreen = computed<boolean>(
-  () => !invoiceStore.invoiceTotalCount && !isRequestOngoing.value,
+  () => !(activeExtensionView.value?.filter ? filteredInvoiceCount.value : invoiceStore.invoiceTotalCount)
+    && !isRequestOngoing.value,
 )
+const filteredInvoiceCount = ref<number>(0)
 
 const selectField = computed<number[]>({
   get: () => invoiceStore.selectedInvoices,
@@ -819,11 +822,15 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
     orderByField: sort.fieldName || 'created_at',
     orderBy: (sort.order || 'desc') as 'asc' | 'desc',
     page,
+    ...(activeExtensionView.value?.filter
+      ? { [activeExtensionView.value.filter.key]: activeExtensionView.value.filter.value }
+      : {}),
   }
 
   isRequestOngoing.value = true
   const response = await invoiceStore.fetchInvoices(data)
   const invoices = response.data.data
+  filteredInvoiceCount.value = response.data.meta.total
   invoiceRowMetadata.value = await loadEntityListMetadata('invoice', invoices.map(toEntityRecord))
   isRequestOngoing.value = false
 
@@ -901,7 +908,7 @@ function removeMultipleInvoices(): void {
 
 function toggleFilter(): void {
   if (showFilters.value) {
-    if (viewMode.value === 'one-time') {
+    if (viewMode.value === 'one-time' || activeExtensionView.value?.filter) {
       clearFilter()
     } else {
       clearRecurringFilter()
