@@ -13,8 +13,9 @@ use Illuminate\Validation\Rule;
  * Only the label and the driver are asked of every caller, and the driver must
  * be one of FileDisk::DRIVERS. What a driver needs beyond that varies, so the
  * credential rules are picked from the driver named in the body and merged
- * underneath the two common ones. A local disk takes only a root, which the
- * live credential check the controller runs then proves writable.
+ * underneath the two common ones. A local disk takes only a root, which has to
+ * be present here and which the live credential check the controller runs then
+ * proves writable.
  *
  * Where a driver takes a custom endpoint the server will later sign requests
  * against, the value has to be a URL that resolves somewhere publicly routable:
@@ -37,6 +38,11 @@ class DiskEnvironmentRequest extends FormRequest
         $credentials = [];
 
         switch ($this->get('driver')) {
+            case 'local':
+                $credentials = $this->localRules();
+
+                break;
+
             case 's3':
                 $credentials = $this->amazonRules();
 
@@ -62,6 +68,17 @@ class DiskEnvironmentRequest extends FormRequest
             'name' => ['required'],
             'driver' => ['required', Rule::in(FileDisk::DRIVERS)],
         ]);
+    }
+
+    /**
+     * A directory on the server, taken relative to storage/app. Nothing else is
+     * needed, but it cannot be left out: the live check expects a path.
+     */
+    private function localRules(): array
+    {
+        return [
+            'credentials.root' => ['required', 'string'],
+        ];
     }
 
     /**
