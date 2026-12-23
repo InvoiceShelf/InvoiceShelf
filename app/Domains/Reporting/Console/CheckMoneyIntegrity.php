@@ -31,7 +31,11 @@ class CheckMoneyIntegrity extends Command
         } elseif ($findings === []) {
             $this->info('No invoice balance discrepancies found.');
         } else {
-            $this->table(['Invoice ID', 'Field', 'Stored', 'Expected'], $findings);
+            $this->table(['Invoice ID', 'Field', 'Stored', 'Expected'], array_map(fn (array $finding): array => [
+                ...$finding,
+                'stored' => $finding['stored'] ?? 'missing',
+                'expected' => $finding['expected'] ?? 'not checkable',
+            ], $findings));
         }
 
         return $findings === [] ? self::SUCCESS : self::FAILURE;

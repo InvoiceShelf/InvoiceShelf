@@ -1,6 +1,8 @@
 <?php
 
 use App\Domains\Accounts\Models\Company;
+use App\Domains\Accounts\Models\CompanySetting;
+use App\Domains\Money\Models\Currency;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Receivables\Models\PaymentAllocation;
 use App\Domains\Sales\Models\Invoice;
@@ -122,6 +124,78 @@ test('the command catches over-applied payments and credits even with a zero bal
             'field' => 'applied_amount',
             'stored' => 1025,
             'expected' => 1000,
+        ]]);
+});
+
+test('an invoice without a usable exchange rate is reported as not checkable', function (int|float|null $rate, bool $foreign) {
+    $companyCurrency = (int) CompanySetting::getSetting('currency', $this->companyId);
+    $invoice = moneyCheckInvoice($this->companyId);
+    $invoice->update([
+        'due_amount' => 1000,
+        'base_due_amount' => 0,
+        'exchange_rate' => $rate,
+        'currency_id' => $foreign ? Currency::query()->whereKeyNot($companyCurrency)->value('id') : $companyCurrency,
+    ]);
+
+    expect(Artisan::call('money:check', ['--company' => $this->companyId, '--json' => true]))->toBe(1)
+        ->and(json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR)['findings'])->toBe([[
+            'invoice_id' => $invoice->id,
+            'field' => 'exchange_rate',
+            'stored' => $rate,
+            'expected' => null,
+        ]]);
+
+    Artisan::call('money:check', ['--company' => $this->companyId]);
+    expect(Artisan::output())->toContain('exchange_rate', 'not checkable');
+})->with([
+    'missing, foreign currency' => [null, true],
+    'zero, foreign currency' => [0, true],
+    'negative, foreign currency' => [-1.13, true],
+    'zero, company currency' => [0, false],
+]);
+
+test('a company-currency invoice without a stored rate is checked at a rate of 1', function (int $due, ?int $baseDue, array $expected) {
+    $invoice = moneyCheckInvoice($this->companyId);
+    $invoice->update([
+        'total' => $due,
+        'due_amount' => $due,
+        'base_due_amount' => $baseDue,
+        'exchange_rate' => null,
+        'currency_id' => (int) CompanySetting::getSetting('currency', $this->companyId),
+    ]);
+
+    Artisan::call('money:check', ['--company' => $this->companyId, '--json' => true]);
+
+    expect(json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR)['findings'])->toBe(
+        $expected === [] ? [] : [['invoice_id' => $invoice->id, ...$expected]]
+    );
+})->with([
+    'matching balance' => [1000, 1000, []],
+    'settled, no company amount' => [0, null, []],
+    'owed, zero company amount' => [1000, 0, ['field' => 'base_due_amount', 'stored' => 0, 'expected' => 1000]],
+    'owed, no company amount' => [1000, null, ['field' => 'base_due_amount', 'stored' => null, 'expected' => 1000]],
+]);
+
+test('a credit note with a positive total is reported even when the other credits outweigh it', function () {
+    $invoice = moneyCheckInvoice($this->companyId);
+    applyMoneyCheckFixtures($invoice);
+    Invoice::factory()->create([
+        ...$invoice->only(['company_id', 'customer_id', 'currency_id']),
+        'type' => Invoice::TYPE_CREDIT_NOTE,
+        'related_invoice_id' => $invoice->id,
+        'total' => 40,
+        'due_amount' => 0,
+    ]);
+    // 1000 - 150 paid - (125 - 40) credited = 765, the balance the app itself
+    // would store from these rows; 765 x 1.13 = 864.45.
+    $invoice->update(['due_amount' => 765, 'base_due_amount' => 864]);
+
+    expect(Artisan::call('money:check', ['--company' => $this->companyId, '--json' => true]))->toBe(1)
+        ->and(json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR)['findings'])->toBe([[
+            'invoice_id' => $invoice->id,
+            'field' => 'credit_note_total',
+            'stored' => 40,
+            'expected' => null,
         ]]);
 });
 
