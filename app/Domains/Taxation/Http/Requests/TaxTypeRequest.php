@@ -52,7 +52,9 @@ class TaxTypeRequest extends FormRequest
             ],
             'percent' => [
                 'nullable',
+                'required_if:calculation_type,percentage',
                 'numeric',
+                'between:-100,100',
             ],
             'fixed_amount' => [
                 'nullable',
@@ -60,6 +62,8 @@ class TaxTypeRequest extends FormRequest
             ],
             'description' => [
                 'nullable',
+                'string',
+                'max:255',
             ],
             'compound_tax' => [
                 'sometimes',
