@@ -29,19 +29,18 @@ class ItemsRequest extends FormRequest
     }
 
     /**
-     * Presence checks only: a name and a price are demanded, the unit and the
-     * description may be left out or sent empty. Nothing is type-checked here,
-     * so the price is whatever the column makes of the submitted value.
+     * Mirror the item form bounds: name must be at least 2 characters,
+     * description caps at 65000 characters, and price must be numeric.
      *
      * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
-            'name' => ['required'],
-            'price' => ['required'],
+            'name' => ['required', 'string', 'min:2', 'max:255'],
+            'price' => ['required', 'numeric', 'max:999999999999'],
             'unit_id' => ['nullable', new BelongsToCompany('units', $this->header('company'))],
-            'description' => ['nullable'],
+            'description' => ['nullable', 'string', 'max:65000'],
             ...$this->customFieldRules(),
         ];
     }
