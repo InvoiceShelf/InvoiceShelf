@@ -67,7 +67,7 @@ class ExpenseRequest extends FormRequest
                 'integer',
                 Rule::exists('suppliers', 'id')->where('company_id', $this->header('company')),
             ],
-            'notes' => ['nullable'],
+            'notes' => ['nullable', 'string', 'max:65000'],
             'currency_id' => ['required'],
             'attachment_receipt' => [
                 'nullable',

@@ -122,6 +122,18 @@ class RecurringInvoiceRequest extends FormRequest
             ],
             'items.*.description' => [
                 'nullable',
+                'string',
+                'max:65000',
+            ],
+            'items.*.quantity' => [
+                'sometimes',
+                'numeric',
+                'max:999999999999',
+            ],
+            'items.*.price' => [
+                'sometimes',
+                'numeric',
+                'max:999999999999',
             ],
             'items.*.item_id' => ['nullable', new BelongsToCompany('items', $this->header('company'))],
             'items.*.taxes' => ['sometimes', 'array'],
