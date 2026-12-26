@@ -71,6 +71,8 @@ function companyTaxRate(int $companyId, float $percent, bool $compound = false):
  */
 function scenarioInvoicePayload(Customer $customer, array $document): array
 {
+    static $number = 0;
+
     $taxPerItem = $document['tax_per_item'] ?? false;
     $discountPerItem = $document['discount_per_item'] ?? false;
     $discount = $document['discount'] ?? 0;
@@ -100,7 +102,7 @@ function scenarioInvoicePayload(Customer $customer, array $document): array
     return [
         'invoice_date' => '2026-12-01',
         'due_date' => '2026-12-31',
-        'invoice_number' => 'INV-SCN-'.str_pad((string) random_int(1, 999999), 6, '0', STR_PAD_LEFT),
+        'invoice_number' => sprintf('INV-SCN-%06d', ++$number),
         'customer_id' => $customer->id,
         'currency_id' => $customer->currency_id,
         'template_name' => 'invoice1',
