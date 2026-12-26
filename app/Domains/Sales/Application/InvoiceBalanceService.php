@@ -6,6 +6,7 @@ use App\Domains\Sales\Events\InvoicePaid;
 use App\Domains\Sales\Models\Invoice;
 use App\Support\MoneyConversion;
 use Illuminate\Support\Facades\DB;
+use InvoiceShelf\Modules\Events\DocumentBalanceChanged;
 
 class InvoiceBalanceService
 {
@@ -56,6 +57,15 @@ class InvoiceBalanceService
 
         if ($newlyPaid) {
             DB::afterCommit(fn () => InvoicePaid::dispatch((int) $invoice->id, (int) $invoice->company_id));
+        }
+
+        if (class_exists(DocumentBalanceChanged::class)) {
+            DB::afterCommit(fn () => DocumentBalanceChanged::dispatch(
+                (int) $invoice->id,
+                (int) $invoice->company_id,
+                (int) $invoice->due_amount,
+                (string) $invoice->paid_status,
+            ));
         }
     }
 }

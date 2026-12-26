@@ -11,11 +11,16 @@ use App\Platform\Modules\Events\ModuleEnabledEvent;
 use App\Platform\Modules\Events\ModuleUninstalledEvent;
 use App\Platform\Modules\Infrastructure\BouncerModuleAuthorization;
 use App\Platform\Modules\Infrastructure\EloquentCompanyDataReader;
+use App\Platform\Modules\Infrastructure\EloquentDocumentReader;
+use App\Platform\Modules\Infrastructure\EloquentFinancialDataReader;
 use App\Platform\Modules\Infrastructure\EloquentHostSettingsStore;
 use App\Platform\Modules\Infrastructure\EloquentInvoiceDocumentReader;
 use App\Platform\Modules\Infrastructure\EloquentModuleSettingsStore;
 use App\Platform\Modules\Infrastructure\GotenbergPdfCapabilities;
+use App\Platform\Modules\Infrastructure\HostDocumentDelivery;
+use App\Platform\Modules\Infrastructure\HostDocumentWriter;
 use App\Platform\Modules\Infrastructure\HostQrCodeGenerator;
+use App\Platform\Modules\Infrastructure\ModuleAssetUrlResolver;
 use App\Platform\Modules\Listeners\SyncModuleAbilities;
 use App\Platform\Modules\Policies\ModulePolicy;
 use App\Platform\Modules\Runtime\ModuleRuntimeAutoloader;
@@ -23,7 +28,12 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use InvoiceShelf\Modules\Contracts\Host\AssetUrlResolver;
 use InvoiceShelf\Modules\Contracts\Host\CompanyDataReader;
+use InvoiceShelf\Modules\Contracts\Host\DocumentDelivery;
+use InvoiceShelf\Modules\Contracts\Host\DocumentReader;
+use InvoiceShelf\Modules\Contracts\Host\DocumentWriter;
+use InvoiceShelf\Modules\Contracts\Host\FinancialDataReader;
 use InvoiceShelf\Modules\Contracts\Host\InvoiceDocumentReader;
 use InvoiceShelf\Modules\Contracts\Host\ModuleAuthorization;
 use InvoiceShelf\Modules\Contracts\Host\PdfCapabilities;
@@ -38,6 +48,16 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(SettingsStore::class, EloquentHostSettingsStore::class);
         $this->app->bind(ModuleAuthorization::class, BouncerModuleAuthorization::class);
         $this->app->bind(CompanyDataReader::class, EloquentCompanyDataReader::class);
+        // These bindings are guarded so a host can boot while upgrading from
+        // an older SDK package. The bindings become active as soon as the
+        // published SDK containing the contracts is installed.
+        if (interface_exists(DocumentReader::class)) {
+            $this->app->bind(DocumentReader::class, EloquentDocumentReader::class);
+            $this->app->bind(DocumentWriter::class, HostDocumentWriter::class);
+            $this->app->bind(DocumentDelivery::class, HostDocumentDelivery::class);
+            $this->app->bind(FinancialDataReader::class, EloquentFinancialDataReader::class);
+            $this->app->bind(AssetUrlResolver::class, ModuleAssetUrlResolver::class);
+        }
         $this->app->bind(InvoiceDocumentReader::class, EloquentInvoiceDocumentReader::class);
         $this->app->bind(PdfCapabilities::class, GotenbergPdfCapabilities::class);
         $this->app->bind(QrCodeGenerator::class, HostQrCodeGenerator::class);
