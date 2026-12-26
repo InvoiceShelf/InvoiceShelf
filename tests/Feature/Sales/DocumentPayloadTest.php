@@ -172,15 +172,15 @@ test('a foreign invoice takes the submitted rate and is denominated in the custo
         ->and($payload['base_due_amount'])->toBe(157740);
 });
 
-test('the rate follows the submitted currency, the stored currency follows the customer', function () {
-    // The SPA always sends the customer's currency. When it does not, the
-    // rate decision reads the submitted one and the stored currency still
-    // comes from the customer.
+test('the rate and the stored currency both follow the customer, whatever currency is submitted', function () {
+    // The SPA always sends the customer's currency; an API client may send
+    // another one, or none. The rate is decided by the currency the invoice
+    // is stored in, as it is for payments.
     $input = invoiceInput(['customer_id' => $this->abroad->id, 'currency_id' => $this->usd, 'exchange_rate' => 1.1]);
 
     $payload = documentRequest(InvoicesRequest::class, $input, $this->companyId, $this->user)->getInvoicePayload();
 
-    expect($payload['exchange_rate'])->toBe(1)
+    expect($payload['exchange_rate'])->toBe(1.1)
         ->and($payload['currency_id'])->toBe($this->eur);
 });
 
