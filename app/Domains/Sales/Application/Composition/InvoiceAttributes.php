@@ -31,7 +31,7 @@ final class InvoiceAttributes
     public static function fromInput(array $input, int|string|null $companyId, ?int $creatorId): array
     {
         $customer = Customer::find($input['customer_id'] ?? null);
-        $rate = (string) $customer?->currency_id !== (string) CompanySetting::getSetting('currency', $companyId)
+        $rate = (string) $customer->currency_id !== (string) CompanySetting::getSetting('currency', $companyId)
             ? ($input['exchange_rate'] ?? null)
             : 1;
 
