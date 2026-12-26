@@ -17,6 +17,7 @@ final class EloquentFinancialDataReader implements FinancialDataReader
             ->where('company_id', $companyId)
             ->whereBetween('invoice_date', [$startDate, $endDate])
             ->where('type', Invoice::TYPE_INVOICE)
+            ->where('status', '!=', Invoice::STATUS_DRAFT)
             ->with('currency:id,code')
             ->get(['currency_id', 'total', 'due_amount', 'paid_status']);
 
@@ -37,7 +38,9 @@ final class EloquentFinancialDataReader implements FinancialDataReader
         return Invoice::query()
             ->where('company_id', $companyId)
             ->where('type', Invoice::TYPE_INVOICE)
+            ->where('status', '!=', Invoice::STATUS_DRAFT)
             ->whereIn('paid_status', [Invoice::STATUS_UNPAID, Invoice::STATUS_PARTIALLY_PAID])
+            ->where('due_amount', '>', 0)
             ->with('currency:id,code')
             ->selectRaw('customer_id, currency_id, SUM(due_amount) AS outstanding_total, COUNT(*) AS invoice_count')
             ->groupBy('customer_id', 'currency_id')
