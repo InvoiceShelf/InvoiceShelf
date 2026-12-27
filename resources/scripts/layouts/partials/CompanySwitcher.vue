@@ -135,7 +135,10 @@ watch(isShow, async (open) => {
 })
 
 function onFocusOut(event: FocusEvent): void {
-  if (!isPhone.value && isShow.value && !root.value?.contains(event.relatedTarget as Node | null)) {
+  // Safari does not focus a clicked button, so there is no next element and the menu has to stay open
+  const next = event.relatedTarget as Node | null
+
+  if (!isPhone.value && isShow.value && next && !root.value?.contains(next)) {
     isShow.value = false
   }
 }
