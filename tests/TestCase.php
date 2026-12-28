@@ -17,5 +17,10 @@ abstract class TestCase extends BaseTestCase
         // (resources/views/app.blade.php → @vite) would throw ViteManifestNotFoundException.
         // Stub Vite so those views render without a built manifest.
         $this->withoutVite();
+
+        // Tests finish installations; keep the marker out of the real storage.
+        $marker = storage_path('framework/testing/installed-'.getmypid());
+        config(['installer.completed_marker' => $marker]);
+        $this->beforeApplicationDestroyed(fn () => @unlink($marker));
     }
 }

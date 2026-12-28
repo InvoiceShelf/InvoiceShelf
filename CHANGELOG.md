@@ -7,6 +7,63 @@ section beneath it is what CI publishes to the updater — see
 The 2.x line has its own CHANGELOG.md on the `2.x` branch. Releases are also on
 GitHub: https://github.com/InvoiceShelf/InvoiceShelf/releases
 
+## 3.0.0-alpha.19 - 2026-12-28
+
+Security and bug fix release. It closes several ways to read another company's or customer's records or take over an account, updates every dependency with a known vulnerability, and lets a super admin create companies and hand them to another owner.
+
+⚠️ **Pre-release, not for production.** Back up your database before upgrading and use this release for evaluation and testing only.
+
+### Security
+
+- List filters such as `?invoice_id=` were added with OR, so naming a record's id returned it whatever company or customer it belonged to. This affected invoices, estimates, payments, expenses, customers, items, units and tax types, and a customer signed in to the portal could read other customers' invoices the same way. The filters now only narrow the list. Default notes, serial numbers, roles, custom field values and exchange rates are also kept inside the active company. (#1040)
+- The owner of a company could set a new email address or password for a super admin who was a member of that company, and so take over the whole installation. They can no longer change a super admin's credentials, and the existing rule for members shared with other companies now also covers `PATCH` requests.
+- Removing a member deleted the whole account, even when it belonged to a super admin or was used in other companies. Those accounts now only leave the company; an account that exists for that company alone is still deleted.
+- Password reset links were built from the host name in the request, so a forged header could send a working reset token to someone else's server. They are now built from `APP_URL`, or `CUSTOMER_PORTAL_URL` for customers.
+- Resetting a password now signs out every device and API token of that account.
+- The forgot-password pages no longer reveal whether an email address has an account.
+- Sign-in to the customer portal and all password reset requests are now rate limited.
+- A contact signed in to one company's portal could call the portal API of another company. That now answers 401.
+- The customer portal no longer opens draft invoices and estimates by id, and a draft estimate can't be accepted or rejected.
+- When the database of a finished installation could not be reached, the setup wizard opened to anyone and could point the app at another database. The app now answers 503 until the database is back.
+- New installations get a random password for the seeded admin account unless `INSTALL_ADMIN_PASSWORD` is set. (#1040)
+- The updater only accepts version numbers and working paths inside `storage`, and its clean-up can't delete files outside the installation.
+- A huge length in a number format could exhaust the server's memory. Lengths are now limited to 64.
+- All Composer and npm packages with published security advisories are updated, among them Laravel, Guzzle, Symfony, dompdf, Axios, DOMPurify, Vite and Vue I18n. `composer audit` and `pnpm audit` report none.
+
+### Improvements and fixes
+
+- **Super admins can create companies and choose their owner.** Administration → Companies has a New Company button, and the company switcher offers it too. Any super admin can do this, not only the first one.
+- **A company can be handed to any user.** The owner picker lists every user on the installation, and the new owner becomes a member with the owner role. Before, the company changed owner on paper but the new owner could not open it.
+- A user without a company sees what to do next instead of an empty page.
+- Members have an edit page of their own. (#1020)
+- An invoice, estimate, recurring invoice or item that fails to save part way no longer leaves an incomplete record behind. (#982, #1055, #1065)
+- Payments recorded at the same moment can no longer leave an invoice with the wrong balance. (#980)
+- Dates, amounts, currencies, countries, item taxes, notes and company settings are checked before they are saved, instead of causing an error or being stored as nonsense. (#1054, #1055, #1061, #1063, #1070, #1071, #1072, #1073)
+- A number format with an invalid sequence length no longer breaks the next number. (#1061)
+- A custom field needs a type the app supports. (#1068)
+- A local file disk needs a root directory. (#1074)
+- Mail over SSL works on ports other than 465. (#974)
+- "Allocate Oldest First" counts the payment's existing allocations when you edit it. (#953)
+- The company switcher works in Safari. (#1077)
+- The Companies, Users and Application Version cards on the administration dashboard link to their pages.
+- The staff account menu no longer links to the source code. The customer portal still does; set `INVOICESHELF_SOURCE_URL` to the source of the version you run.
+- Labels that showed as raw names such as `general.email` now show their text, among them the columns in Administration → Companies and Users.
+- Converting or cloning a tax-inclusive invoice or estimate keeps its prices tax-inclusive. (#1023)
+- Invoices and estimates take their currency and exchange rate from the customer, whatever currency the request names. (#1026)
+- Editing an expense keeps its receipt unless you remove it. (#1031)
+- A missing company logo file no longer stops a PDF from being made. (#1041)
+- The recurring invoice form saves every setting it shows. (#1048)
+- Backup options, tax type percentages and the order and type of custom fields are checked before they are used. (#1066, #1067, #1069)
+
+### Upgrade notes
+
+- No migrations.
+- **Check that `APP_URL` is the address people use.** Password reset links are built from it.
+- The app writes a small file, `storage/app/installed`, once setup is finished. Keep it on persistent storage. If you move the app to an empty database on purpose, the setup wizard still opens.
+- API clients that send invalid dates, zero expense amounts or unknown currencies now get a 422 answer. The forgot-password endpoints always answer 200 with the same message.
+- Predis moved from 2.x to 3.x. This matters only if you set `REDIS_CLIENT=predis`.
+- Finish the setup wizard right after deploying a new installation. Until then it is open to anyone who can reach the address.
+
 ## 3.0.0-alpha.18 - 2026-12-05
 
 Security release. It fixes three issues for installs that hold more than one company or let untrusted members upload an avatar.

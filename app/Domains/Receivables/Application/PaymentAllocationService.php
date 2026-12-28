@@ -224,10 +224,16 @@ class PaymentAllocationService
             ]);
         }
 
+        // A locking read: under REPEATABLE READ a plain one still sees the
+        // allocations as they were before this request waited for the invoice
+        // lock, and two payments could each take the whole balance. Summed
+        // here because PostgreSQL does not lock aggregates.
         $allocatedByOtherPayments = (int) PaymentAllocation::query()
             ->where('invoice_id', $invoice->id)
             ->where('payment_id', '!=', $payment->id)
-            ->sum('amount');
+            ->lockForUpdate()
+            ->pluck('amount')
+            ->sum();
         $available = max(0, (int) $invoice->total - $this->invoiceBalanceUpdater->creditedTotal($invoice) - $allocatedByOtherPayments);
 
         if ($amount > $available) {

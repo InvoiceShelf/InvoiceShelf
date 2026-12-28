@@ -10,14 +10,15 @@ use Illuminate\Auth\Access\HandlesAuthorization;
  * Who may bring companies into being, hand them over, or wind them up.
  *
  * Two different questions are being asked here, and they do not agree with
- * each other. Creation looks at the company the request header points at:
- * whoever owns *that* company may open another one, which means an ordinary
- * member who owns nothing anywhere is refused. Transfer and deletion instead
- * look at the company being acted on and want the actor to be its recorded
- * owner, header or no header.
+ * each other. Creation is open to every super administrator, and otherwise
+ * looks at the company the request header points at: whoever owns *that*
+ * company may open another one, which means an ordinary member who owns
+ * nothing anywhere is refused. Transfer and deletion instead look at the
+ * company being acted on and want the actor to be its recorded owner, header
+ * or no header.
  *
- * Nothing in either question consults the platform administrator flag — that
- * account gets no shortcut past these.
+ * Those last two do not consult the platform administrator flag. A super
+ * administrator changes a company's owner in Administration instead.
  */
 class CompanyPolicy
 {
@@ -26,11 +27,12 @@ class CompanyPolicy
     /**
      * Opening a new company.
      *
-     * Judged against the active company, not the one about to exist.
+     * Judged against the active company, not the one about to exist, except
+     * for a super administrator: a second one owns no company to begin with.
      */
     public function create(User $user): bool
     {
-        return $user->isOwner();
+        return $user->isSuperAdmin() || $user->isOwner();
     }
 
     /**

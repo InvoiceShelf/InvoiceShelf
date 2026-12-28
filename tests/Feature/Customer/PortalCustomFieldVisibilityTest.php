@@ -43,6 +43,7 @@ test('the portal shows a printed answer and withholds an internal one', function
     ]);
 
     $invoice = Invoice::factory()->create([
+        'status' => Invoice::STATUS_SENT,
         'customer_id' => $this->customer->id,
         'company_id' => $this->customer->company_id,
     ]);

@@ -39,7 +39,7 @@
     </BasePageHeader>
 
     <BaseFilterWrapper :show="showFilters" @clear="clearFilter">
-      <BaseInputGroup :label="$t('users.name')" class="flex-1">
+      <BaseInputGroup :label="$t('members.name')" class="flex-1">
         <BaseInput
           v-model="filters.display_name"
           type="text"
@@ -48,7 +48,7 @@
         />
       </BaseInputGroup>
 
-      <BaseInputGroup :label="$t('general.email')" class="flex-1">
+      <BaseInputGroup :label="$t('members.email')" class="flex-1">
         <BaseInput
           v-model="filters.email"
           type="text"
@@ -57,7 +57,7 @@
         />
       </BaseInputGroup>
 
-      <BaseInputGroup :label="$t('users.phone')" class="flex-1">
+      <BaseInputGroup :label="$t('members.phone')" class="flex-1">
         <BaseInput
           v-model="filters.phone"
           type="text"
@@ -179,14 +179,14 @@ const filters = reactive({
 const userTableColumns = computed<TableColumn[]>(() => [
   {
     key: 'name',
-    label: t('users.name'),
+    label: t('members.name'),
     thClass: 'extra',
     tdClass: 'font-medium text-heading',
     mobile: 'title',
   },
   {
     key: 'email',
-    label: t('general.email'),
+    label: t('members.email'),
     mobile: 'subtitle',
   },
   {

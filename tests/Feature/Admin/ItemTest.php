@@ -192,3 +192,12 @@ test('create item with fixed amount tax', function () {
         'fixed_amount' => 5000,
     ]);
 });
+
+test('rejects invalid item name, non-numeric price, and oversized description', function () {
+    postJson('api/v1/items', Item::factory()->raw([
+        'name' => 'A',
+        'price' => 'not-a-number',
+        'description' => str_repeat('x', 65001),
+    ]))->assertUnprocessable()
+        ->assertJsonValidationErrors(['name', 'price', 'description']);
+});

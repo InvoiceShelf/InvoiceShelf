@@ -30,7 +30,7 @@ class CustomFieldFactory extends Factory
             'slug' => function (array $item) {
                 return clean_slug($item['model_type'], $item['label'], $item['company_id']);
             },
-            'type' => $this->faker->randomElement(['Text', 'Textarea', 'Phone', 'URL', 'Number', 'Dropdown', 'Switch', 'Date', 'DateTime', 'Time']),
+            'type' => $this->faker->randomElement(['Input', 'TextArea', 'Phone', 'Url', 'Number', 'Dropdown', 'Switch', 'Date', 'DateTime', 'Time']),
         ];
     }
 }

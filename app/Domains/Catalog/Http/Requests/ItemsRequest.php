@@ -5,6 +5,7 @@ namespace App\Domains\Catalog\Http\Requests;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
 use App\Rules\BelongsToCompany;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Validator;
 
 /**
@@ -29,19 +30,21 @@ class ItemsRequest extends FormRequest
     }
 
     /**
-     * Presence checks only: a name and a price are demanded, the unit and the
-     * description may be left out or sent empty. Nothing is type-checked here,
-     * so the price is whatever the column makes of the submitted value.
+     * Mirror the item form bounds: name must be at least 2 characters,
+     * description caps at 65000 characters, and price must be numeric.
      *
      * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
-            'name' => ['required'],
-            'price' => ['required'],
+            'name' => ['required', 'string', 'min:2', 'max:255'],
+            'price' => ['required', 'numeric', 'max:999999999999'],
             'unit_id' => ['nullable', new BelongsToCompany('units', $this->header('company'))],
-            'description' => ['nullable'],
+            'description' => ['nullable', 'string', 'max:65000'],
+            'taxes' => ['sometimes', 'nullable', 'array'],
+            'taxes.*' => ['array'],
+            'taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
             ...$this->customFieldRules(),
         ];
     }
@@ -54,13 +57,13 @@ class ItemsRequest extends FormRequest
     /**
      * The columns written to the catalogue item.
      *
-     * The answers arrive alongside them and are persisted separately, so they
-     * are taken out here rather than left for the model to ignore.
+     * The answers arrive alongside them and are persisted separately, as do the
+     * taxes, so they are taken out here rather than left for the model to ignore.
      *
      * @return array<string, mixed>
      */
     public function getItemPayload(): array
     {
-        return $this->withoutCustomFields($this->validated());
+        return Arr::except($this->withoutCustomFields($this->validated()), ['taxes']);
     }
 }

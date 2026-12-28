@@ -156,7 +156,7 @@
       </div>
 
       <BaseCard v-if="invoicePaymentAllocations.length">
-        <h2 class="mb-2 font-semibold text-section text-heading">{{ $t('invoices.allocated_payments') }}</h2>
+        <h2 class="mb-2 font-semibold text-section text-heading">{{ $t('estimates.allocated_payments') }}</h2>
         <div class="divide-y divide-line-light">
           <div v-for="allocation in invoicePaymentAllocations" :key="allocation.id" class="flex items-center justify-between gap-4 py-3 text-sm">
             <div>

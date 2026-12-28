@@ -5,7 +5,6 @@ namespace App\Domains\Accounts\Http\Controllers\Auth;
 use App\Platform\Http\Controller;
 use Illuminate\Foundation\Auth\SendsPasswordResetEmails as IssuesResetLinks;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 
 /**
  * Mails a staff account a link for choosing a new password.
@@ -24,35 +23,28 @@ class ForgotPasswordController extends Controller
     use IssuesResetLinks;
 
     /**
-     * Every reason a link might not go out collapses into this one sentence.
+     * The one reply, whether or not a link went out.
      */
-    private const UNDELIVERABLE = 'Email could not be sent to this email address.';
+    private const REPLY = 'If this email address has an account, a password reset link is on its way.';
 
     /**
-     * Confirm that a link reached the mailer.
-     *
-     * The broker's own status key rides along in `data`, which is what the
-     * SPA logs when a send is investigated after the fact.
+     * Answer the request.
      *
      * @param  string  $response
      */
     protected function sendResetLinkResponse(Request $request, $response)
     {
-        return response()->json(['message' => 'Password reset email sent.', 'data' => $response]);
+        return response()->json(['message' => self::REPLY]);
     }
 
     /**
-     * Report that no link went out.
-     *
-     * Quirk kept as is: this refusal is a probing oracle. An address nobody
-     * holds fails here while a known address succeeds, so the difference
-     * between 403 and 200 tells a caller which staff addresses exist. The
-     * throttle on the route is the only thing narrowing that.
+     * Answer the same when no link went out: a different reply would tell
+     * anyone which addresses have an account.
      *
      * @param  string  $response
      */
     protected function sendResetLinkFailedResponse(Request $request, $response)
     {
-        return response()->json(['error' => self::UNDELIVERABLE], Response::HTTP_FORBIDDEN);
+        return $this->sendResetLinkResponse($request, $response);
     }
 }

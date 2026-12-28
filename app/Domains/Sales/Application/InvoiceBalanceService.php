@@ -25,7 +25,9 @@ class InvoiceBalanceService
      */
     public function recalculate(Invoice $invoice): void
     {
-        $allocated = $this->allocatedTotal($invoice);
+        // Read with a lock, so it counts what a concurrent payment committed
+        // while this one waited, whatever the isolation level.
+        $allocated = (int) $invoice->allocations()->lockForUpdate()->pluck('amount')->sum();
         $credited = $this->creditedTotal($invoice);
         $due = max(0, (int) $invoice->total - $allocated - $credited);
 

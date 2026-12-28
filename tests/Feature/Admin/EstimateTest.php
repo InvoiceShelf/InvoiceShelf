@@ -10,10 +10,12 @@ use App\Domains\Sales\Http\Requests\SendEstimatesRequest;
 use App\Domains\Sales\Mail\SendEstimateMail;
 use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\EstimateItem;
+use App\Domains\Sales\Models\Invoice;
 use App\Domains\Taxation\Models\Tax;
 use Illuminate\Support\Facades\Artisan;
 use Laravel\Sanctum\Sanctum;
 
+use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\putJson;
@@ -637,4 +639,56 @@ test('converting an estimate leaves its own item taxes alone', function () {
     expect(Tax::query()->whereIn('estimate_item_id', $itemIds)->count())->toBe($before)
         ->and(Tax::query()->whereNotNull('estimate_item_id')->whereNotNull('invoice_item_id')->count())->toBe(0)
         ->and(Tax::query()->whereNotNull('estimate_id')->whereNotNull('invoice_id')->count())->toBe(0);
+});
+
+function taxInclusiveEstimate(): Estimate
+{
+    return Estimate::factory()
+        ->hasItems(1, ['price' => 12000, 'quantity' => 1, 'total' => 12000])
+        ->hasTaxes(1, ['amount' => 2000])
+        ->create([
+            'tax_included' => true,
+            'tax_per_item' => 'NO',
+            'discount_type' => 'fixed',
+            'discount_val' => 0,
+            'discount' => 0,
+            'sub_total' => 12000,
+            'tax' => 2000,
+            'total' => 12000,
+        ]);
+}
+
+test('converting a tax-inclusive estimate keeps its prices tax-inclusive', function () {
+    $estimate = taxInclusiveEstimate();
+
+    $invoiceId = postJson("api/v1/estimates/{$estimate->id}/convert-to-invoice")
+        ->assertOk()
+        ->json('data.id');
+
+    $invoice = Invoice::findOrFail($invoiceId);
+
+    expect($invoice->only(['sub_total', 'tax', 'total']))->toEqual(['sub_total' => 12000, 'tax' => 2000, 'total' => 12000])
+        ->and($invoice->taxes()->pluck('amount')->all())->toEqual([2000]);
+
+    // The source estimate prints a net row, so its invoice should too.
+    get("/estimates/pdf/{$estimate->unique_hash}?preview=1")->assertSee(__('pdf_net_total'));
+    get("/invoices/pdf/{$invoice->unique_hash}?preview=1")
+        ->assertOk()
+        ->assertSee(__('pdf_net_total'));
+
+    expect((bool) $invoice->tax_included)->toBeTrue();
+});
+
+test('cloning a tax-inclusive estimate keeps its prices tax-inclusive', function () {
+    $estimate = taxInclusiveEstimate();
+
+    $cloneId = postJson("api/v1/estimates/{$estimate->id}/clone")
+        ->assertStatus(201)
+        ->json('data.id');
+
+    $clone = Estimate::findOrFail($cloneId);
+
+    expect((bool) $clone->tax_included)->toBeTrue()
+        ->and($clone->only(['sub_total', 'tax', 'total']))->toEqual(['sub_total' => 12000, 'tax' => 2000, 'total' => 12000])
+        ->and($clone->taxes()->pluck('amount')->all())->toEqual([2000]);
 });

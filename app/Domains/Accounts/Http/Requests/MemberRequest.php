@@ -25,7 +25,9 @@ use Illuminate\Validation\Validator;
  * The membership list may only name companies the caller owns, each with a
  * role that exists in that company. A member who also belongs to a company the
  * caller does not own keeps their email and password: changing either would
- * hand the caller that account, and with it the other company.
+ * hand the caller that account, and with it the other company. A super
+ * administrator keeps theirs for the same reason: that account opens every
+ * company, whichever ones it is a member of.
  */
 class MemberRequest extends FormRequest
 {
@@ -56,7 +58,8 @@ class MemberRequest extends FormRequest
      */
     public function rules(): array
     {
-        $editing = $this->getMethod() == 'PUT';
+        // PUT and PATCH alike: the route answers both
+        $editing = $this->route('member') instanceof User;
 
         $address = Rule::unique('users');
 
@@ -82,7 +85,9 @@ class MemberRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if ($this->changesCredentialsOfSharedMember()) {
+                if ($this->changesCredentialsOfSuperAdmin()) {
+                    $validator->errors()->add('email', 'This member is a super administrator, so only a super administrator can change their email and password.');
+                } elseif ($this->changesCredentialsOfSharedMember()) {
                     $validator->errors()->add('email', 'This member also belongs to a company you do not own, so their email and password cannot be changed here.');
                 }
             },
@@ -108,16 +113,29 @@ class MemberRequest extends FormRequest
     {
         $member = $this->route('member');
 
-        if ($this->getMethod() !== 'PUT' || $member === null) {
+        if (! $member instanceof User || ! $this->changesCredentialsOf($member)) {
             return false;
         }
 
-        $belongsElsewhere = $member->companies()
+        return $member->companies()
             ->whereNotIn('companies.id', $this->managedCompanyIds())
             ->exists();
+    }
 
-        return $belongsElsewhere
-            && (filled($this->input('password')) || strcasecmp((string) $this->input('email'), (string) $member->email) !== 0);
+    private function changesCredentialsOfSuperAdmin(): bool
+    {
+        $member = $this->route('member');
+
+        return $member instanceof User
+            && $member->isSuperAdmin()
+            && ! $this->user()->isSuperAdmin()
+            && $this->changesCredentialsOf($member);
+    }
+
+    private function changesCredentialsOf(User $member): bool
+    {
+        return filled($this->input('password'))
+            || strcasecmp((string) $this->input('email'), (string) $member->email) !== 0;
     }
 
     /**

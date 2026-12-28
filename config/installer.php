@@ -18,6 +18,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Completed marker
+    |--------------------------------------------------------------------------
+    |
+    | Written when the installation is finished. While the database cannot be
+    | read, this file is what keeps the web installer closed. Delete it only to
+    | set up an installation again whose old database is gone.
+    |
+    */
+    'completed_marker' => storage_path('app/installed'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Headless installation
     |--------------------------------------------------------------------------
     |

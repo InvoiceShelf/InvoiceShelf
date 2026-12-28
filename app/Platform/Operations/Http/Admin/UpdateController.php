@@ -4,6 +4,7 @@ namespace App\Platform\Operations\Http\Admin;
 
 use App\Platform\Http\Controller;
 use App\Platform\Operations\Update\Updater;
+use Closure;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,7 +42,7 @@ class UpdateController extends Controller
     {
         $this->authorizeUpdates();
 
-        $request->validate(['version' => 'required']);
+        $request->validate(['version' => ['required', 'string', 'regex:/^v?\d+\.\d+\.\d+[0-9A-Za-z.\-]*$/']]);
 
         return $this->completed(Updater::download($request->input('version')));
     }
@@ -50,7 +51,7 @@ class UpdateController extends Controller
     {
         $this->authorizeUpdates();
 
-        $request->validate(['path' => 'required']);
+        $request->validate(['path' => ['required', 'string', $this->insideStorage(...)]]);
 
         try {
             return $this->completed(Updater::unzip($request->input('path')));
@@ -66,7 +67,7 @@ class UpdateController extends Controller
     {
         $this->authorizeUpdates();
 
-        $request->validate(['path' => 'required']);
+        $request->validate(['path' => ['required', 'string', $this->insideStorage(...)]]);
 
         // The copy step answers with a boolean, which has always travelled back
         // to the client under the "path" key. Left alone on purpose.
@@ -134,6 +135,20 @@ class UpdateController extends Controller
         return response()->json(
             Updater::finishUpdate($request->input('installed'), $request->input('version'))
         );
+    }
+
+    /**
+     * The pipeline hands its own temporary paths back and forth through the
+     * browser, and all of them are under storage. A path that does not exist
+     * is left to the step itself, which reports it.
+     */
+    private function insideStorage(string $attribute, mixed $value, Closure $fail): void
+    {
+        $path = realpath((string) $value);
+
+        if ($path !== false && ! str_starts_with($path, realpath(storage_path()).DIRECTORY_SEPARATOR)) {
+            $fail('The :attribute must be one the updater created.');
+        }
     }
 
     /**

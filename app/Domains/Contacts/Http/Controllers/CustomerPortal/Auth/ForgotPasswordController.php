@@ -6,7 +6,6 @@ use App\Platform\Http\Controller;
 use Illuminate\Contracts\Auth\PasswordBroker;
 use Illuminate\Foundation\Auth\SendsPasswordResetEmails as IssuesResetLinks;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Password;
 
 /**
@@ -32,31 +31,25 @@ class ForgotPasswordController extends Controller
     }
 
     /**
-     * Confirm that the link reached the mailer.
-     *
-     * The broker's own status string is echoed back alongside the message.
+     * Answer the request, whether or not a link went out.
      *
      * @param  string  $response
      */
     protected function sendResetLinkResponse(Request $request, $response)
     {
         return response()->json([
-            'message' => 'Password reset email sent.',
-            'data' => $response,
+            'message' => 'If this email address has an account, a password reset link is on its way.',
         ]);
     }
 
     /**
-     * Report that no link went out.
-     *
-     * Every reason the broker can give (address unknown, request throttled,
-     * mail undeliverable) collapses into the same plain-text refusal, in
-     * place of the framework's validation error.
+     * Answer the same when no link went out: a different reply would tell
+     * anyone which addresses belong to a customer.
      *
      * @param  string  $response
      */
     protected function sendResetLinkFailedResponse(Request $request, $response)
     {
-        return response('Email could not be sent to this email address.', Response::HTTP_FORBIDDEN);
+        return $this->sendResetLinkResponse($request, $response);
     }
 }

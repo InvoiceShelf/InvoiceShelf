@@ -29,6 +29,7 @@ beforeEach(function () {
 function openExchangeRateProvider(array $currencies, bool $active = true): ExchangeRateProvider
 {
     return ExchangeRateProvider::factory()->create([
+        'company_id' => auth()->user()->companies()->firstOrFail()->id,
         'driver' => 'open_exchange_rate',
         'key' => 'test-key',
         'currencies' => $currencies,

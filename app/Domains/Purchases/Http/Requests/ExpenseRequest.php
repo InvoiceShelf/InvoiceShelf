@@ -55,20 +55,20 @@ class ExpenseRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'expense_date' => ['required'],
+            'expense_date' => ['required', 'date'],
             'expense_number' => ['nullable', 'string', 'max:255'],
             'expense_category_id' => ['required', new BelongsToCompany('expense_categories', $this->header('company'))],
             'exchange_rate' => ['nullable'],
             'payment_method_id' => ['nullable', new BelongsToCompany('payment_methods', $this->header('company'))],
-            'amount' => ['required', 'integer', 'min:0'],
+            'amount' => ['required', 'integer', 'min:1'],
             'customer_id' => ['nullable', new BelongsToCompany('customers', $this->header('company'))],
             'supplier_id' => [
                 'nullable',
                 'integer',
                 Rule::exists('suppliers', 'id')->where('company_id', $this->header('company')),
             ],
-            'notes' => ['nullable'],
-            'currency_id' => ['required'],
+            'notes' => ['nullable', 'string', 'max:65000'],
+            'currency_id' => ['required', Rule::exists('currencies', 'id')],
             'attachment_receipt' => [
                 'nullable',
                 'file',

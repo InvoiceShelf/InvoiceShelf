@@ -64,7 +64,11 @@ class InvoicesController extends Controller
     {
         $contact = Auth::guard('customer')->id();
 
-        $invoice = $company->invoices()->whereCustomer($contact)->where('id', $id)->first();
+        $invoice = $company->invoices()
+            ->whereCustomer($contact)
+            ->where('status', '<>', Invoice::STATUS_DRAFT)
+            ->where('id', $id)
+            ->first();
 
         if ($invoice === null) {
             return response()->json(['error' => 'invoice_not_found'], Response::HTTP_NOT_FOUND);

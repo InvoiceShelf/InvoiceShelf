@@ -504,3 +504,24 @@ test('allows clearing compound tax while changing its type', function () {
         'compound_tax' => 0,
     ]);
 });
+
+test('rejects percentage out of range, missing percentage, and overlong description', function () {
+    postJson('api/v1/tax-types', TaxType::factory()->raw([
+        'calculation_type' => 'percentage',
+        'percent' => 101,
+    ]))->assertStatus(422)->assertJsonValidationErrors(['percent']);
+
+    postJson('api/v1/tax-types', TaxType::factory()->raw([
+        'calculation_type' => 'percentage',
+        'percent' => -101,
+    ]))->assertStatus(422)->assertJsonValidationErrors(['percent']);
+
+    postJson('api/v1/tax-types', TaxType::factory()->raw([
+        'calculation_type' => 'percentage',
+        'percent' => null,
+    ]))->assertStatus(422)->assertJsonValidationErrors(['percent']);
+
+    postJson('api/v1/tax-types', TaxType::factory()->raw([
+        'description' => str_repeat('a', 256),
+    ]))->assertStatus(422)->assertJsonValidationErrors(['description']);
+});

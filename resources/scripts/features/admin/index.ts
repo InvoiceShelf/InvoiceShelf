@@ -5,7 +5,8 @@ export type {
   AdminDashboardData,
   FetchCompaniesParams,
   FetchUsersParams,
-  UpdateCompanyData,
+  CompanyData,
+  CreateCompanyData,
   UpdateUserData,
 } from './stores/admin.store'
 

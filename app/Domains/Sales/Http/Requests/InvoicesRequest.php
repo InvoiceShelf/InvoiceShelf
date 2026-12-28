@@ -39,8 +39,8 @@ class InvoicesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'invoice_date' => 'required',
-            'due_date' => 'nullable',
+            'invoice_date' => 'required|date',
+            'due_date' => 'nullable|date',
             'customer_id' => ['required', new BelongsToCompany('customers', $this->header('company'))],
             'invoice_number' => ['required', $this->uniqueNumber()],
             'exchange_rate' => $this->foreignCurrency() ? 'required' : 'nullable',
@@ -53,10 +53,10 @@ class InvoicesRequest extends FormRequest
             'payment_link' => ['nullable', 'string', 'max:'.InvoicePaymentLinks::MAX_LENGTH, new PaymentLink],
             'items' => 'required|array',
             'items.*' => 'required|max:255',
-            'items.*.description' => 'nullable',
+            'items.*.description' => 'nullable|string|max:65000',
             'items.*.name' => 'required',
-            'items.*.quantity' => 'numeric|required',
-            'items.*.price' => 'numeric|required',
+            'items.*.quantity' => 'numeric|max:999999999999|required',
+            'items.*.price' => 'numeric|max:999999999999|required',
             'items.*.item_id' => ['nullable', new BelongsToCompany('items', $this->header('company'))],
             'items.*.taxes' => ['sometimes', 'array'],
             'items.*.taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],

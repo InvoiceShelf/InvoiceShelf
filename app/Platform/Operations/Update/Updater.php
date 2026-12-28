@@ -139,7 +139,12 @@ class Updater
      */
     public static function deleteFiles($json)
     {
-        foreach (json_decode($json) as $relative) {
+        foreach ((array) json_decode((string) $json) as $relative) {
+            // Inside the installation only
+            if (! is_string($relative) || in_array('..', preg_split('~[\\\\/]~', $relative), true)) {
+                continue;
+            }
+
             File::delete(base_path($relative));
         }
 

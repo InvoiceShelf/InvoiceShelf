@@ -33,6 +33,7 @@ test('get customer invoice', function () {
     $customer = Auth::guard('customer')->user();
 
     $invoice = Invoice::factory()->create([
+        'status' => Invoice::STATUS_SENT,
         'customer_id' => $customer->id,
     ]);
 

@@ -44,7 +44,7 @@ async function submitForm() {
 
 <template>
   <h3 id="estimate-convert-heading" class="text-heading text-lg font-medium">
-    {{ $t('settings.customization.estimates.convert_estimate_setting') }}
+    {{ $t('settings.customization.estimates.convert_estimate_options') }}
   </h3>
   <p class="mt-1 text-sm text-muted">
     {{ $t('settings.customization.estimates.convert_estimate_description') }}

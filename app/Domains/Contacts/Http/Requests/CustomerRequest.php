@@ -98,11 +98,13 @@ class CustomerRequest extends FormRequest
 
         $rules['enable_portal'] = ['boolean'];
         $rules['reminders_paused'] = ['sometimes', 'boolean'];
-        $rules['currency_id'] = ['nullable'];
+        $rules['currency_id'] = ['nullable', Rule::exists('currencies', 'id')];
 
         foreach (['billing', 'shipping'] as $block) {
             foreach (self::ADDRESS_FIELDS as $field) {
-                $rules[$block.'.'.$field] = ['nullable'];
+                $rules[$block.'.'.$field] = $field === 'country_id'
+                    ? ['nullable', Rule::exists('countries', 'id')]
+                    : ['nullable'];
             }
         }
 

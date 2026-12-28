@@ -14,9 +14,10 @@ use App\Domains\Money\Models\ExchangeRateProvider;
  * pays in something else.
  *
  * A live quote from an active provider that lists the currency comes first,
- * the last rate logged for the pair second. The provider is picked from every
- * company's providers, not only the asking company's: that is what the rate
- * endpoint has always done, and it is kept as is here.
+ * the last rate logged for the pair second. Both lookups are scoped to the
+ * asking company: providers hold per-company API keys, so another company's
+ * provider must never be called (and billed) for this company, and only this
+ * company's logged rates are read back.
  */
 class ExchangeRateLookup
 {
@@ -34,7 +35,7 @@ class ExchangeRateLookup
     {
         $baseCurrency = $this->companyCurrency($companyId);
 
-        $live = $this->liveRate($currency, $baseCurrency);
+        $live = $this->liveRate($currency, $baseCurrency, $companyId);
 
         if ($live !== null) {
             return $live;
@@ -42,7 +43,8 @@ class ExchangeRateLookup
 
         // Note the column naming: base_currency_id carries the document
         // currency and currency_id the company's base currency.
-        $logged = ExchangeRateLog::where('base_currency_id', $currency->id)
+        $logged = ExchangeRateLog::where('company_id', $companyId)
+            ->where('base_currency_id', $currency->id)
             ->where('currency_id', $baseCurrency->id)
             ->latest()
             ->value('exchange_rate');
@@ -71,9 +73,10 @@ class ExchangeRateLookup
     /**
      * @return array<int, mixed>|null
      */
-    private function liveRate(Currency $currency, Currency $baseCurrency): ?array
+    private function liveRate(Currency $currency, Currency $baseCurrency, int|string $companyId): ?array
     {
-        $provider = ExchangeRateProvider::whereJsonContains('currencies', $currency->code)
+        $provider = ExchangeRateProvider::where('company_id', $companyId)
+            ->whereJsonContains('currencies', $currency->code)
             ->where('active', true)
             ->first();
 
