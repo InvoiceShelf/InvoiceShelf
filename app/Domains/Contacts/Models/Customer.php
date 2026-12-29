@@ -313,11 +313,11 @@ class Customer extends Authenticatable implements HasMedia
     }
 
     /**
-     * Pull in one specific contact.
+     * Narrow to one specific contact.
      */
     public function scopeWhereCustomer($query, $customer_id)
     {
-        $query->orWhere($this->qualifyColumn('id'), $customer_id);
+        $query->where($this->qualifyColumn('id'), $customer_id);
     }
 
     /**

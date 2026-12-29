@@ -115,8 +115,7 @@ class PaymentMethod extends Model
     /**
      * Run every listed filter that carries a value.
      *
-     * Order is load-bearing: the method-id filter contributes an OR, which
-     * makes anything queued before it part of that alternative. Note that the
+     * Every filter narrows the query in place. Note that the
      * company filter ignores the id it is handed and narrows to the company on
      * the current request instead.
      */
@@ -156,11 +155,11 @@ class PaymentMethod extends Model
     }
 
     /**
-     * Widen a listing to also take in one specific method.
+     * Narrow a listing to one specific method.
      */
     public function scopeWherePaymentMethod($query, $payment_id)
     {
-        $query->orWhere('id', $payment_id);
+        $query->where('payment_methods.id', $payment_id);
     }
 
     /**

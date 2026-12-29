@@ -124,6 +124,19 @@ test('updating a disk is validated like creating one', function () {
     ])->assertUnprocessable()->assertJsonValidationErrors(['driver']);
 });
 
+test('a local disk without a root is refused', function (array $body) {
+    postJson('/api/v1/disks', [
+        'name' => 'archive',
+        'driver' => 'local',
+        ...$body,
+    ])->assertUnprocessable()->assertJsonValidationErrors(['credentials.root']);
+})->with([
+    'no credentials' => [[]],
+    'empty root' => [['credentials' => ['root' => '']]],
+    'blank root' => [['credentials' => ['root' => '   ']]],
+    'root sent as a bare string' => [['credentials' => '/tmp/archive']],
+]);
+
 test('moving the default flag alone needs no credentials', function () {
     $disk = FileDisk::factory()->create();
 

@@ -3,8 +3,10 @@
 namespace App\Domains\Accounts\Application;
 
 use App\Domains\Accounts\Contracts\MemberReferencesCleaner;
+use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Silber\Bouncer\BouncerFacade;
 
 /**
@@ -77,21 +79,43 @@ class MemberService
 
         $changes = $user->companies()->sync($elsewhere->merge($memberships->pluck('id'))->unique()->values());
 
-        // Access granted to outside clients inside a company the account just
-        // left ends with the membership.
         foreach ($changes['detached'] as $companyId) {
-            $this->accessRevoker->revokeCompany($user->id, (int) $companyId);
-
-            // Or an invitation back into the company would restore the old
-            // role next to the new one.
-            BouncerFacade::scope()->onceTo((int) $companyId, function () use ($user): void {
-                BouncerFacade::sync($user)->roles([]);
-            });
+            $this->leave($user, (int) $companyId);
         }
 
         $this->grantRoles($user, $memberships);
 
         return $user;
+    }
+
+    /**
+     * Take the named members out of one company.
+     *
+     * An account that exists only for this company is erased. One that is more
+     * than that company's own (a super administrator, a member of another
+     * company, the owner of one) only loses the membership and the role here:
+     * a company's owner has no say over the rest.
+     *
+     * @param  array<int, int|string>  $ids
+     */
+    public function removeFromCompany(array $ids, int $companyId): void
+    {
+        $ownerId = (int) Company::query()->whereKey($companyId)->value('owner_id');
+
+        DB::transaction(function () use ($ids, $companyId, $ownerId): void {
+            foreach (User::query()->whereIn('id', $ids)->whereKeyNot($ownerId)->get() as $member) {
+                if (! $this->existsBeyond($member, $companyId)) {
+                    $this->delete([$member->id]);
+
+                    continue;
+                }
+
+                $member->companies()->detach($companyId);
+                $this->leave($member, $companyId);
+            }
+        });
+
+        BouncerFacade::refresh();
     }
 
     /**
@@ -129,6 +153,30 @@ class MemberService
         }
 
         return true;
+    }
+
+    /**
+     * End what a member held inside a company they were just detached from:
+     * access granted to outside clients there, and their role, or an
+     * invitation back would restore the old role next to the new one.
+     */
+    private function leave(User $member, int $companyId): void
+    {
+        $this->accessRevoker->revokeCompany($member->id, $companyId);
+
+        BouncerFacade::scope()->onceTo($companyId, function () use ($member): void {
+            BouncerFacade::sync($member)->roles([]);
+        });
+    }
+
+    /**
+     * Whether the account is more than a member of this one company.
+     */
+    private function existsBeyond(User $member, int $companyId): bool
+    {
+        return $member->isSuperAdmin()
+            || $member->companies()->where('companies.id', '<>', $companyId)->exists()
+            || Company::query()->where('owner_id', $member->id)->whereKeyNot($companyId)->exists();
     }
 
     /**

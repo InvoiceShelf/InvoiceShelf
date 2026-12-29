@@ -27,6 +27,7 @@
     "grouped_item": "{group}: {item}"
   },
   "general": {
+    "go_to_dashboard": "Go to Dashboard",
     "add_company": "Add Company",
     "view_pdf": "View PDF",
     "copy_pdf_url": "Copy PDF Url",
@@ -40,6 +41,10 @@
     "decline": "Decline",
     "welcome": "Welcome",
     "no_company_description": "You are not a member of any company yet. Accept an invitation below or contact your administrator.",
+    "reset_link_requested": "If this email address has an account, a password reset link is on its way.",
+    "no_company_title": "No company yet",
+    "no_company_member": "You do not belong to a company yet. Ask an administrator to add you to one.",
+    "no_company_super_admin": "You do not belong to a company yet. Create one, or make yourself the owner of an existing one in Administration.",
     "app_version": "Application Version",
     "database": "Database",
     "collapse": "Collapse",
@@ -1815,6 +1820,7 @@
       "locked": "The Owner preset cannot be changed or removed."
     },
     "exchange_rate": {
+      "bulk_update": "Update Exchange Rates",
       "exchange_rate": "Exchange Rate",
       "title": "Fix Currency Exchange issues",
       "description": "Please enter exchange rate of all the currencies mentioned below to help InvoiceShelf properly calculate the amounts in {currency}.",
@@ -2248,6 +2254,7 @@
     }
   },
   "validation": {
+    "max_length": "Enter at most {count} characters.",
     "invalid_phone": "Invalid Phone Number",
     "invalid_url": "Invalid url (ex: http://www.invoiceshelf.com)",
     "invalid_domain_url": "Invalid url (ex: invoiceshelf.com)",
@@ -2294,6 +2301,7 @@
     "invalid_length": "Enter a number and a unit, e.g. \"210mm\". Accepts: pt, px, pc, mm, cm, in."
   },
   "errors": {
+    "page_not_found": "Page not found",
     "starter_plan": "This feature is available on Starter plan and onwards!",
     "invalid_provider_key": "Please Enter Valid Provider API Key.",
     "estimate_number_used": "The estimate number has already been taken.",
@@ -2483,8 +2491,10 @@
     "companies": {
       "title": "All Companies",
       "edit_company": "Edit Company",
+      "new_company": "New Company",
       "company_name": "Company Name",
       "owner": "Owner",
+      "owner_hint": "Any user of this install. They join the company with the Owner role; the previous owner stays a member.",
       "address": "Address",
       "updated_message": "Company updated successfully",
       "no_companies": "No companies found",
@@ -2502,7 +2512,7 @@
       "super_admin_description": "Can open Administration: every company, user and setting of this install.",
       "super_admin_self": "You cannot remove your own super administrator access.",
       "companies_title": "Companies",
-      "companies_description": "The companies this user belongs to, with a role in each. Without one, they are asked to create their first company when they sign in.",
+      "companies_description": "The companies this user belongs to, with a role in each. Without one, they see no company when they sign in, and a super administrator can create their own.",
       "add_company": "Add Company",
       "company": "Company",
       "select_company": "Select a company",

@@ -7,6 +7,7 @@ use App\Domains\Accounts\Http\Requests\RoleRequest;
 use App\Domains\Accounts\Http\Resources\RoleResource;
 use App\Domains\Accounts\Models\User;
 use App\Platform\Http\Controller;
+use App\Support\SafeOrderBy;
 use Illuminate\Http\Request;
 use Silber\Bouncer\Database\Role;
 use Silber\Bouncer\Database\Titles\RoleTitle;
@@ -17,9 +18,8 @@ use Silber\Bouncer\Database\Titles\RoleTitle;
  * Every action is owner-only by way of the role policy. None of the queries or
  * writes below name a company: roles sit inside the Bouncer scope that the
  * bouncer middleware derived from the `company` header, and reads and writes
- * alike inherit it. That is also why the listing's `company_id` filter can only
- * ever narrow the active company's roles -- pointing it at another company
- * intersects to nothing rather than crossing the tenant boundary.
+ * alike inherit it. The listing also forces the header company explicitly: a
+ * `company_id` parameter is ignored rather than allowed to widen the scope.
  */
 class RolesController extends Controller
 {
@@ -38,21 +38,19 @@ class RolesController extends Controller
     /**
      * Every role visible in the active scope.
      *
-     * Kept as is: `orderByField` is handed to the database untouched, unlike
-     * the allow-listed sorts elsewhere in the app.
+     * SafeOrderBy, not orderBy(): the field/direction are request input
+     * and a raw orderBy() is a blind-SQLi sink in the ORDER BY clause.
+     * The scope is always the active company from the header -- a
+     * company_id parameter must not list another company's roles.
      */
     public function index(Request $request)
     {
         $this->authorize('viewAny', Role::class);
 
-        $query = Role::query();
+        $query = Role::query()->where('scope', $request->header('company'));
 
         if ($request->has('orderByField')) {
-            $query->orderBy($request['orderByField'], $request['orderBy']);
-        }
-
-        if ($request->company_id) {
-            $query->where('scope', $request->company_id);
+            SafeOrderBy::apply($query, $request['orderByField'], $request['orderBy'] ?? 'desc');
         }
 
         return RoleResource::collection($query->get());

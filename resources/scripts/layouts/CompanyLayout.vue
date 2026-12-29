@@ -180,7 +180,7 @@ async function initializeLayout(): Promise<void> {
   ) {
     modalStore.openModal({
       componentName: 'ExchangeRateBulkUpdateModal',
-      title: t('exchange_rates.bulk_update'),
+      title: t('settings.exchange_rate.bulk_update'),
       size: 'sm',
     })
   }

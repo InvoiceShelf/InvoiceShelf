@@ -10,6 +10,7 @@ use App\Domains\Accounts\Models\RolePreset;
 use App\Domains\Accounts\Models\User;
 use App\Facades\Hashids;
 use App\Support\Hashids\HashidConnection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Silber\Bouncer\BouncerFacade;
 use Silber\Bouncer\Database\Role;
@@ -52,13 +53,6 @@ class CompanyService
     ) {}
 
     /**
-     * Furnish a newly created company.
-     *
-     * Order is fixed: the owner role first, so the creator has something to be
-     * assigned; then the reference data; then the preference sheet, which is
-     * where the chosen currency lands.
-     */
-    /**
      * A new company with everything a company starts with: its public hash,
      * roles, default records and settings, and the given user as its owner.
      *
@@ -83,6 +77,36 @@ class CompanyService
         return $company;
     }
 
+    /**
+     * Hand a company to a user, who joins it if they were not a member yet and
+     * holds the owner role there from now on, in place of any other role.
+     *
+     * Moving the owner column alone would leave the new owner outside: the
+     * company switcher and every ability check go by membership and role. The
+     * outgoing owner keeps their membership and role.
+     */
+    public function transferOwnership(Company $company, User $owner): void
+    {
+        DB::transaction(function () use ($company, $owner): void {
+            $company->update(['owner_id' => $owner->id]);
+
+            $owner->companies()->syncWithoutDetaching([$company->id]);
+
+            BouncerFacade::scope()->onceTo($company->id, function () use ($owner): void {
+                BouncerFacade::sync($owner)->roles([self::OWNER_ROLE]);
+            });
+        });
+
+        BouncerFacade::refresh();
+    }
+
+    /**
+     * Furnish a newly created company.
+     *
+     * Order is fixed: the owner role first, so the creator has something to be
+     * assigned; then the reference data; then the preference sheet, which is
+     * where the chosen currency lands.
+     */
     public function setupDefaults(Company $company, int $currencyId = 13): bool
     {
         $this->setupRoles($company);

@@ -46,25 +46,27 @@ class RecurringInvoiceService
         ?array $taxes = null,
         ?iterable $customFields = null,
     ): RecurringInvoice {
-        $recurringInvoice = RecurringInvoice::create($attributes);
+        return DB::transaction(function () use ($attributes, $items, $taxes, $customFields): RecurringInvoice {
+            $recurringInvoice = RecurringInvoice::create($attributes);
 
-        $companyCurrency = CompanySetting::getSetting('currency', $recurringInvoice->company_id);
+            $companyCurrency = CompanySetting::getSetting('currency', $recurringInvoice->company_id);
 
-        if ((string) $recurringInvoice['currency_id'] !== $companyCurrency) {
-            $this->exchangeRateRecorder->record($recurringInvoice);
-        }
+            if ((string) $recurringInvoice['currency_id'] !== $companyCurrency) {
+                $this->exchangeRateRecorder->record($recurringInvoice);
+            }
 
-        $this->documentItemService->createItems($recurringInvoice, $items);
+            $this->documentItemService->createItems($recurringInvoice, $items);
 
-        if ($taxes) {
-            $this->documentItemService->createTaxes($recurringInvoice, $taxes);
-        }
+            if ($taxes) {
+                $this->documentItemService->createTaxes($recurringInvoice, $taxes);
+            }
 
-        if ($customFields) {
-            $this->customFieldValueWriter->attach($recurringInvoice, $customFields);
-        }
+            if ($customFields) {
+                $this->customFieldValueWriter->attach($recurringInvoice, $customFields);
+            }
 
-        return $recurringInvoice;
+            return $recurringInvoice;
+        });
     }
 
     /**
@@ -86,51 +88,53 @@ class RecurringInvoiceService
         ?array $taxes = null,
         ?iterable $customFields = null,
     ): RecurringInvoice {
-        $cadenceChanged = $this->cadenceChanged($recurringInvoice, $attributes);
+        return DB::transaction(function () use ($recurringInvoice, $attributes, $items, $taxes, $customFields): RecurringInvoice {
+            $cadenceChanged = $this->cadenceChanged($recurringInvoice, $attributes);
 
-        $recurringInvoice->fill(Arr::except($attributes, ['next_invoice_at', 'creator_id']));
-        $recurringInvoice->last_error = null;
+            $recurringInvoice->fill(Arr::except($attributes, ['next_invoice_at', 'creator_id']));
+            $recurringInvoice->last_error = null;
 
-        if ($cadenceChanged) {
-            $recurringInvoice->next_invoice_at = RecurringInvoice::getNextInvoiceDate(
-                $recurringInvoice->frequency,
-                $recurringInvoice->nextRunCountsFrom(),
-                $recurringInvoice->companyTimeZone(),
-                $recurringInvoice->startDate(),
-            );
-        }
-
-        ScheduleState::afterEdit($recurringInvoice, $cadenceChanged);
-        $recurringInvoice->save();
-        $this->runner->forgetFailure($recurringInvoice);
-
-        $companyCurrency = CompanySetting::getSetting('currency', $recurringInvoice->company_id);
-
-        if ((string) $attributes['currency_id'] !== $companyCurrency) {
-            $this->exchangeRateRecorder->record($recurringInvoice);
-        }
-
-        // Answers to item-level custom fields have no cascade of their own,
-        // so they are cleared row by row before the items are replaced.
-        foreach ($recurringInvoice->items as $lineItem) {
-            foreach ($lineItem->fields()->get() as $answer) {
-                $answer->delete();
+            if ($cadenceChanged) {
+                $recurringInvoice->next_invoice_at = RecurringInvoice::getNextInvoiceDate(
+                    $recurringInvoice->frequency,
+                    $recurringInvoice->nextRunCountsFrom(),
+                    $recurringInvoice->companyTimeZone(),
+                    $recurringInvoice->startDate(),
+                );
             }
-        }
 
-        $recurringInvoice->items()->delete();
-        $this->documentItemService->createItems($recurringInvoice, $items);
+            ScheduleState::afterEdit($recurringInvoice, $cadenceChanged);
+            $recurringInvoice->save();
+            $this->runner->forgetFailure($recurringInvoice);
 
-        $recurringInvoice->taxes()->delete();
-        if ($taxes) {
-            $this->documentItemService->createTaxes($recurringInvoice, $taxes);
-        }
+            $companyCurrency = CompanySetting::getSetting('currency', $recurringInvoice->company_id);
 
-        if ($customFields) {
-            $this->customFieldValueWriter->update($recurringInvoice, $customFields);
-        }
+            if ((string) $attributes['currency_id'] !== $companyCurrency) {
+                $this->exchangeRateRecorder->record($recurringInvoice);
+            }
 
-        return $recurringInvoice;
+            // Answers to item-level custom fields have no cascade of their own,
+            // so they are cleared row by row before the items are replaced.
+            foreach ($recurringInvoice->items as $lineItem) {
+                foreach ($lineItem->fields()->get() as $answer) {
+                    $answer->delete();
+                }
+            }
+
+            $recurringInvoice->items()->delete();
+            $this->documentItemService->createItems($recurringInvoice, $items);
+
+            $recurringInvoice->taxes()->delete();
+            if ($taxes) {
+                $this->documentItemService->createTaxes($recurringInvoice, $taxes);
+            }
+
+            if ($customFields) {
+                $this->customFieldValueWriter->update($recurringInvoice, $customFields);
+            }
+
+            return $recurringInvoice;
+        });
     }
 
     /**

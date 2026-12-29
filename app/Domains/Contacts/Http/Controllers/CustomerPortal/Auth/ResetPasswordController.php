@@ -65,6 +65,10 @@ class ResetPasswordController extends Controller
 
         $user->save();
 
+        // Tokens never expire, so one taken along with the old password would
+        // outlive it. Every device signs in again.
+        $user->tokens()->delete();
+
         Event::dispatch(new PasswordReset($user));
     }
 

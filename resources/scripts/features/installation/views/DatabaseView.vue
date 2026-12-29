@@ -24,7 +24,7 @@
       <!-- MySQL / PostgreSQL fields -->
       <template v-if="databaseData.database_connection !== 'sqlite'">
         <div class="grid grid-cols-1 gap-4 mb-4 md:grid-cols-2 md:mb-6">
-          <BaseInputGroup :label="$t('wizard.database.hostname')" required>
+          <BaseInputGroup :label="$t('wizard.database.host')" required>
             <BaseInput v-model="databaseData.database_hostname" type="text" />
           </BaseInputGroup>
 

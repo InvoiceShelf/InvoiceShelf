@@ -4,14 +4,17 @@ namespace App\Domains\Accounts\Http\Controllers\Admin;
 
 use App\Domains\Accounts\Application\CompanyService;
 use App\Domains\Accounts\Contracts\CompanyAddressWriter;
-use App\Domains\Accounts\Http\Requests\AdminCompanyUpdateRequest;
+use App\Domains\Accounts\Http\Requests\AdminCompanyRequest;
 use App\Domains\Accounts\Http\Requests\CompaniesRequest;
 use App\Domains\Accounts\Http\Resources\CompanyResource;
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\RolePreset;
+use App\Domains\Accounts\Models\User;
 use App\Platform\Http\Controller;
+use App\Support\SafeOrderBy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Silber\Bouncer\Database\Role;
 
 class CompaniesController extends Controller
@@ -29,7 +32,7 @@ class CompaniesController extends Controller
                 $query->where('name', 'like', '%'.$request->search.'%');
             })
             ->when($request->has('orderByField') && $request->has('orderBy'), function ($query) use ($request) {
-                $query->orderBy($request->orderByField, $request->orderBy);
+                SafeOrderBy::apply($query, $request->orderByField, $request->orderBy, 'name');
             }, function ($query) {
                 $query->orderBy('name', 'asc');
             })
@@ -45,18 +48,48 @@ class CompaniesController extends Controller
         return new CompanyResource($company);
     }
 
-    public function update(AdminCompanyUpdateRequest $request, Company $company)
+    /**
+     * A new company for any user on the installation, who becomes its owner.
+     */
+    public function create(AdminCompanyRequest $request): JsonResponse
     {
-        $company->update([
-            'name' => $request->name,
-            'vat_id' => $request->vat_id,
-            'tax_id' => $request->tax_id,
-            'owner_id' => $request->owner_id,
-        ]);
+        $company = DB::transaction(function () use ($request): Company {
+            $company = $this->companyService->createFor(
+                User::query()->findOrFail($request->validated('owner_id')),
+                $request->companyAttributes(),
+                (int) $request->validated('currency'),
+            );
 
-        if ($request->has('address')) {
-            $this->companyAddressWriter->upsert($company, $request->validated('address'));
-        }
+            if ($request->validated('address')) {
+                $this->companyAddressWriter->upsert($company, $request->validated('address'));
+            }
+
+            return $company;
+        });
+
+        return (new CompanyResource($company->load(['owner', 'address'])))->response()->setStatusCode(201);
+    }
+
+    /**
+     * The company's details, and its owner: a new one joins the company with
+     * the owner role, whether or not they were a member before.
+     */
+    public function update(AdminCompanyRequest $request, Company $company)
+    {
+        DB::transaction(function () use ($request, $company): void {
+            $company->update($request->companyAttributes());
+
+            if ((int) $request->validated('owner_id') !== (int) $company->owner_id) {
+                $this->companyService->transferOwnership(
+                    $company,
+                    User::query()->findOrFail($request->validated('owner_id')),
+                );
+            }
+
+            if ($request->validated('address')) {
+                $this->companyAddressWriter->upsert($company, $request->validated('address'));
+            }
+        });
 
         $company->load(['owner', 'address']);
 

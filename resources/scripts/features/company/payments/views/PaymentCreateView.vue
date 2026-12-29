@@ -197,11 +197,21 @@ paymentStore.resetCurrentPayment()
 
 if (route.query.customer) paymentStore.currentPayment.customer_id = Number(route.query.customer)
 
-paymentStore.fetchPaymentInitialData(
+// What the saved payment already holds per invoice. An invoice's due_amount has
+// this subtracted, but on an edit the payment may use it again.
+const savedAllocations = ref<Record<number, number>>({})
+
+void paymentStore.fetchPaymentInitialData(
   isEdit.value,
   { id: isEdit.value ? String(route.params.id) : undefined },
   companyStore.selectedCompanyCurrency ?? undefined,
-)
+).then(() => {
+  if (isEdit.value) {
+    savedAllocations.value = Object.fromEntries(
+      paymentStore.currentPayment.allocations.map(({ invoice_id, amount }) => [invoice_id, amount]),
+    )
+  }
+})
 
 if (route.params.id && !isEdit.value) void setInvoiceFromUrl()
 
@@ -261,7 +271,11 @@ function availableInvoices(selectedInvoiceId: number): Invoice[] {
 const eligibleInvoices = computed<Invoice[]>(() => invoiceList.value.filter(isEligibleInvoice))
 
 function isEligibleInvoice(invoice: Invoice): boolean {
-  return invoice.type === 'INVOICE' && invoice.status !== 'DRAFT' && invoice.due_amount > 0
+  return invoice.type === 'INVOICE' && invoice.status !== 'DRAFT' && availableAmount(invoice) > 0
+}
+
+function availableAmount(invoice: Invoice): number {
+  return invoice.due_amount + (savedAllocations.value[invoice.id] ?? 0)
 }
 
 function onManualCustomerSelect(): void {
@@ -293,7 +307,7 @@ function allocateOldestFirst(): void {
     .filter(isEligibleInvoice)
     .sort((a, b) => (a.due_date ?? '9999-12-31').localeCompare(b.due_date ?? '9999-12-31') || a.id - b.id)) {
     if (remaining <= 0) break
-    const allocated = Math.min(remaining, invoice.due_amount)
+    const allocated = Math.min(remaining, availableAmount(invoice))
     allocations.push({ invoice_id: invoice.id, amount: allocated })
     remaining -= allocated
   }

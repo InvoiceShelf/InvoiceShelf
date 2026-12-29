@@ -182,9 +182,9 @@ const dynamicRules = computed(() => {
         } else if (rule === 'email') {
           rules.email = helpers.withMessage(t('validation.email_incorrect'), emailValidator)
         } else if (rule === 'url') {
-          rules.url = helpers.withMessage(t('validation.url_incorrect'), urlValidator)
+          rules.url = helpers.withMessage(t('validation.invalid_url'), urlValidator)
         } else if (rule === 'numeric') {
-          rules.numeric = helpers.withMessage(t('validation.numeric'), numericValidator)
+          rules.numeric = helpers.withMessage(t('validation.numbers_only'), numericValidator)
         } else if (rule.startsWith('min:')) {
           const n = parseInt(rule.slice(4), 10)
           if (!Number.isNaN(n)) {
@@ -197,7 +197,7 @@ const dynamicRules = computed(() => {
           const n = parseInt(rule.slice(4), 10)
           if (!Number.isNaN(n)) {
             rules.maxLength = helpers.withMessage(
-              t('validation.name_max_length', { count: n }),
+              t('validation.max_length', { count: n }),
               maxLengthValidator(n),
             )
           }

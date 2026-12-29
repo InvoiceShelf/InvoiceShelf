@@ -40,10 +40,10 @@ class NotesRequest extends FormRequest
                 ->where('type', $this->type);
 
         return [
-            'type' => ['required'],
-            'name' => ['required', $nameIsFree],
-            'notes' => ['required'],
-            'is_default' => ['required'],
+            'type' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255', $nameIsFree],
+            'notes' => ['required', 'string', 'max:65000'],
+            'is_default' => ['required', 'boolean'],
         ];
     }
 

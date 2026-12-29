@@ -437,6 +437,7 @@ async function submitForm(): Promise<void> {
         // Recurring-specific fields
         starts_at: recurringData.starts_at,
         send_automatically: recurringData.send_automatically ? 1 : 0,
+        notify_creator: recurringData.notify_creator ? 1 : 0,
         frequency: recurringData.frequency,
         status: recurringData.status || 'ACTIVE',
         limit_by: recurringData.limit_by || 'NONE',

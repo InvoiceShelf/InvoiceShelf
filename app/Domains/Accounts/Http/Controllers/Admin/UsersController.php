@@ -37,7 +37,7 @@ class UsersController extends Controller
 
     /**
      * A new account, in the companies listed (possibly none) with a role in
-     * each. Without a company it lands on the page for making its first one.
+     * each. Without a company it lands on a page that says so.
      */
     public function store(AdminUserRequest $request)
     {

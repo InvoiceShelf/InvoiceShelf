@@ -21,6 +21,7 @@ use App\Support\MoneyConversion;
 use App\Support\PublicToken;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 
 class EstimateService implements EstimatePdfDataProvider
@@ -45,38 +46,40 @@ class EstimateService implements EstimatePdfDataProvider
         ?array $taxes = null,
         ?iterable $customFields = null,
     ): Estimate {
-        $estimate = Estimate::create($attributes);
-        $estimate->unique_hash = PublicToken::make();
-        $serial = (new SerialNumberService)
-            ->setCompany($estimate->company_id)
-            ->setCustomer($estimate->customer_id)
-            ->setModel($estimate)
-            ->setNextNumbers();
+        return DB::transaction(function () use ($attributes, $items, $taxes, $customFields): Estimate {
+            $estimate = Estimate::create($attributes);
+            $estimate->unique_hash = PublicToken::make();
+            $serial = (new SerialNumberService)
+                ->setCompany($estimate->company_id)
+                ->setCustomer($estimate->customer_id)
+                ->setModel($estimate)
+                ->setNextNumbers();
 
-        // Both sequences fall out of the same resolution pass. The visible
-        // number itself is rendered client-side and arrived with the payload.
-        $estimate->fill([
-            'sequence_number' => $serial->nextSequenceNumber,
-            'customer_sequence_number' => $serial->nextCustomerSequenceNumber,
-        ])->save();
+            // Both sequences fall out of the same resolution pass. The visible
+            // number itself is rendered client-side and arrived with the payload.
+            $estimate->fill([
+                'sequence_number' => $serial->nextSequenceNumber,
+                'customer_sequence_number' => $serial->nextCustomerSequenceNumber,
+            ])->save();
 
-        $companyCurrency = CompanySetting::getSetting('currency', $estimate->company_id);
+            $companyCurrency = CompanySetting::getSetting('currency', $estimate->company_id);
 
-        if ((string) $attributes['currency_id'] !== $companyCurrency) {
-            $this->exchangeRateRecorder->record($estimate);
-        }
+            if ((string) $attributes['currency_id'] !== $companyCurrency) {
+                $this->exchangeRateRecorder->record($estimate);
+            }
 
-        $this->documentItemService->createItems($estimate, $items);
+            $this->documentItemService->createItems($estimate, $items);
 
-        if ($taxes) {
-            $this->documentItemService->createTaxes($estimate, $taxes);
-        }
+            if ($taxes) {
+                $this->documentItemService->createTaxes($estimate, $taxes);
+            }
 
-        if ($customFields) {
-            $this->customFieldValueWriter->attach($estimate, $customFields);
-        }
+            if ($customFields) {
+                $this->customFieldValueWriter->attach($estimate, $customFields);
+            }
 
-        return $estimate;
+            return $estimate;
+        });
     }
 
     public function update(
@@ -86,46 +89,48 @@ class EstimateService implements EstimatePdfDataProvider
         ?array $taxes = null,
         ?iterable $customFields = null,
     ): Estimate {
-        $serial = (new SerialNumberService)
-            ->setCompany($estimate->company_id)
-            ->setModel($estimate)
-            ->setCustomer($attributes['customer_id'])
-            ->setModelObject($estimate->id)
-            ->setNextNumbers();
+        return DB::transaction(function () use ($estimate, $attributes, $items, $taxes, $customFields): Estimate {
+            $serial = (new SerialNumberService)
+                ->setCompany($estimate->company_id)
+                ->setModel($estimate)
+                ->setCustomer($attributes['customer_id'])
+                ->setModelObject($estimate->id)
+                ->setNextNumbers();
 
-        $attributes['customer_sequence_number'] = $serial->nextCustomerSequenceNumber;
+            $attributes['customer_sequence_number'] = $serial->nextCustomerSequenceNumber;
 
-        $estimate->update($attributes);
+            $estimate->update($attributes);
 
-        $companyCurrency = CompanySetting::getSetting('currency', $estimate->company_id);
+            $companyCurrency = CompanySetting::getSetting('currency', $estimate->company_id);
 
-        if ((string) $attributes['currency_id'] !== $companyCurrency) {
-            $this->exchangeRateRecorder->record($estimate);
-        }
-
-        // Answers to item-level custom fields have no cascade of their own,
-        // so they are cleared row by row before the items are replaced.
-        foreach ($estimate->items as $lineItem) {
-            foreach ($lineItem->fields()->get() as $answer) {
-                $answer->delete();
+            if ((string) $attributes['currency_id'] !== $companyCurrency) {
+                $this->exchangeRateRecorder->record($estimate);
             }
-        }
 
-        $estimate->items()->delete();
-        $estimate->taxes()->delete();
+            // Answers to item-level custom fields have no cascade of their own,
+            // so they are cleared row by row before the items are replaced.
+            foreach ($estimate->items as $lineItem) {
+                foreach ($lineItem->fields()->get() as $answer) {
+                    $answer->delete();
+                }
+            }
 
-        $this->documentItemService->createItems($estimate, $items);
+            $estimate->items()->delete();
+            $estimate->taxes()->delete();
 
-        if ($taxes) {
-            $this->documentItemService->createTaxes($estimate, $taxes);
-        }
+            $this->documentItemService->createItems($estimate, $items);
 
-        if ($customFields) {
-            $this->customFieldValueWriter->update($estimate, $customFields);
-        }
+            if ($taxes) {
+                $this->documentItemService->createTaxes($estimate, $taxes);
+            }
 
-        return Estimate::with(['items.taxes', 'items.fields', 'items.fields.customField', 'customer', 'taxes'])
-            ->findOrFail($estimate->id);
+            if ($customFields) {
+                $this->customFieldValueWriter->update($estimate, $customFields);
+            }
+
+            return Estimate::with(['items.taxes', 'items.fields', 'items.fields.customField', 'customer', 'taxes'])
+                ->findOrFail($estimate->id);
+        });
     }
 
     public function sendEstimateData(Estimate $estimate, array $data): array
@@ -287,6 +292,7 @@ class EstimateService implements EstimatePdfDataProvider
             'due_amount' => $estimate->total,
             'tax_per_item' => $estimate->tax_per_item,
             'discount_per_item' => $estimate->discount_per_item,
+            'tax_included' => $estimate->tax_included,
             'tax' => $estimate->tax,
             'notes' => $estimate->notes,
             'exchange_rate' => $exchangeRate,
@@ -361,6 +367,7 @@ class EstimateService implements EstimatePdfDataProvider
             'total',
             'tax_per_item',
             'discount_per_item',
+            'tax_included',
             'notes',
             'sales_tax_type',
             'sales_tax_address_type',

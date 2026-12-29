@@ -27,6 +27,12 @@
               <BaseIcon v-else name="XMarkIcon" :class="slotProps.class" />
             </template>
           </BaseButton>
+          <BaseButton @click="$router.push({ name: 'admin.companies.create' })">
+            <template #left="slotProps">
+              <BaseIcon name="PlusIcon" :class="slotProps.class" aria-hidden="true" />
+            </template>
+            {{ $t('administration.companies.new_company') }}
+          </BaseButton>
         </div>
       </template>
     </BasePageHeader>
@@ -146,7 +152,7 @@ const companyTableColumns = computed<TableColumn[]>(() => [
   },
   {
     key: 'owner_email',
-    label: t('general.email'),
+    label: t('members.email'),
     sortable: false,
     mobile: 'subtitle',
   },

@@ -112,7 +112,7 @@ class MembersController extends Controller
     }
 
     /**
-     * Erase a batch of accounts.
+     * Remove a batch of members from the active company.
      *
      * The submitted ids were checked against the users table installation-wide,
      * then narrowed to members of the active company here, so an id belonging
@@ -121,7 +121,9 @@ class MembersController extends Controller
      *
      * The gate is the bulk ability rather than the per-account policy, so it
      * asks nothing about the individual targets; the narrowing above is what
-     * keeps one company out of another's accounts.
+     * keeps one company out of another's accounts. Accounts that belong to more
+     * than this company are taken out of it rather than erased, which is the
+     * service's call; the caller and the company's owner are never touched.
      *
      * @param  Request  $request
      * @return JsonResponse
@@ -135,11 +137,12 @@ class MembersController extends Controller
         if ($submitted) {
             $targets = User::whereCompany()
                 ->whereIn('id', $submitted)
+                ->where('id', '<>', $request->user()->id)
                 ->pluck('id')
                 ->toArray();
 
             if ($targets) {
-                $this->memberService->delete($targets);
+                $this->memberService->removeFromCompany($targets, (int) $request->header('company'));
             }
         }
 

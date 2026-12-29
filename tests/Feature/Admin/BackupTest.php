@@ -54,3 +54,16 @@ test('create backup', function () {
         'backups',
     ]);
 });
+
+test('create backup rejects missing or unsupported option', function ($option) {
+    Queue::fake();
+
+    $disk = FileDisk::factory()->create();
+
+    postJson('/api/v1/backups', [
+        'option' => $option,
+        'file_disk_id' => $disk->id,
+    ])->assertStatus(422)->assertJsonValidationErrors(['option']);
+
+    Queue::assertNotPushed(CreateBackupJob::class);
+})->with(['', 'invalid', null]);

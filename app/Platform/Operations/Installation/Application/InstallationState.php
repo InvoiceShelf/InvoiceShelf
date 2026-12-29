@@ -6,6 +6,7 @@ use App\Platform\Operations\Installation\Authentication\InstallWizardAuth;
 use App\Platform\Operations\Models\Setting;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 
 class InstallationState
@@ -39,7 +40,7 @@ class InstallationState
         }
 
         try {
-            $flag = \Schema::hasTable($table);
+            $flag = Schema::hasTable($table);
         } catch (QueryException|\Exception $e) {
             $flag = false;
         }
@@ -71,10 +72,43 @@ class InstallationState
     public static function complete(): void
     {
         Setting::setSetting('profile_complete', self::COMPLETED);
+        self::remember();
 
         Sanctum::$personalAccessTokenModel::query()
             ->where('name', InstallWizardAuth::TOKEN_NAME)
             ->delete();
+    }
+
+    /**
+     * Note on disk that this installation was finished, for the one moment the
+     * database cannot say so: see refuseWhileUnreachable().
+     */
+    public static function remember(): void
+    {
+        $marker = self::markerPath();
+
+        if (! File::exists($marker)) {
+            rescue(fn () => File::put($marker, now()->toIso8601String()."\n"));
+        }
+    }
+
+    /**
+     * Turn the request away when a finished installation cannot read its
+     * database. An unreadable database otherwise looks like one that was never
+     * set up, which would reopen the installer to anyone, and its database
+     * step points the application at a database of the caller's choosing.
+     *
+     * A database that answers always has the last word, so emptying it still
+     * starts the installer again.
+     */
+    public static function refuseWhileUnreachable(): void
+    {
+        abort_if(File::exists(self::markerPath()), 503, 'The database cannot be reached.');
+    }
+
+    private static function markerPath(): string
+    {
+        return (string) config('installer.completed_marker');
     }
 
     /**
@@ -89,5 +123,28 @@ class InstallationState
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    /**
+     * The same question for a web request, where a wrong "no" would open the
+     * installer: when the database cannot be read and the installation is
+     * known to have been finished, the request ends in a 503 instead.
+     */
+    public static function isCompleteOrRefuse(): bool
+    {
+        try {
+            $complete = Schema::hasTable('users')
+                && Setting::getSetting('profile_complete') === self::COMPLETED;
+        } catch (\Throwable) {
+            self::refuseWhileUnreachable();
+
+            return false;
+        }
+
+        if ($complete) {
+            self::remember();
+        }
+
+        return $complete;
     }
 }

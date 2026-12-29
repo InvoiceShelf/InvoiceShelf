@@ -94,7 +94,7 @@ async function onSubmit(): Promise<void> {
 
     notificationStore.showNotification({
       type: 'success',
-      message: t('general.send_mail_successfully'),
+      message: t('general.reset_link_requested'),
     })
 
     isSent.value = true

@@ -39,7 +39,7 @@ export interface FetchUsersParams {
   page?: number
 }
 
-export interface UpdateCompanyData {
+export interface CompanyData {
   name: string
   owner_id: number
   vat_id?: string
@@ -53,6 +53,11 @@ export interface UpdateCompanyData {
     phone?: string
     zip?: string
   }
+}
+
+/** The currency is chosen once, when the company is created. */
+export interface CreateCompanyData extends CompanyData {
+  currency: number
 }
 
 /** A company a user belongs to, and the role (by name) they hold there. */
@@ -125,7 +130,22 @@ export const useAdminStore = defineStore('admin', () => {
     }
   }
 
-  async function updateCompany(id: number | string, payload: UpdateCompanyData): Promise<void> {
+  async function createCompany(payload: CreateCompanyData): Promise<void> {
+    try {
+      await client.post(API.SUPER_ADMIN_COMPANIES, payload)
+
+      const notificationStore = useNotificationStore()
+      notificationStore.showNotification({
+        type: 'success',
+        message: 'company_switcher.created_message',
+      })
+    } catch (err: unknown) {
+      handleApiError(err)
+      throw err
+    }
+  }
+
+  async function updateCompany(id: number | string, payload: CompanyData): Promise<void> {
     try {
       await client.put(`${API.SUPER_ADMIN_COMPANIES}/${id}`, payload)
 
@@ -228,6 +248,7 @@ export const useAdminStore = defineStore('admin', () => {
     fetchDashboard,
     fetchCompanies,
     fetchCompany,
+    createCompany,
     updateCompany,
     fetchUsers,
     fetchUser,

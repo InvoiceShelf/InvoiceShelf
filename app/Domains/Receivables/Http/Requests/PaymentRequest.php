@@ -35,7 +35,7 @@ class PaymentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'payment_date' => ['required'],
+            'payment_date' => ['required', 'date'],
             'customer_id' => [
                 'required',
                 Rule::exists('customers', 'id')->where('company_id', $this->header('company')),

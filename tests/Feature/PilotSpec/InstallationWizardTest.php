@@ -46,8 +46,7 @@ it('refuses to overwrite a completed wizard state', function () {
     pilotSetSetting('profile_complete', 'COMPLETED');
 
     postJson('/api/v1/installation/wizard-step', ['profile_complete' => 'STEP_1'])
-        ->assertOk()
-        ->assertJson(['profile_complete' => 'COMPLETED']);
+        ->assertRedirect('login');
 
     expect(DB::table('settings')->where('option', 'profile_complete')->value('value'))
         ->toBe('COMPLETED');

@@ -95,12 +95,11 @@ class Unit extends Model
     }
 
     /**
-     * Pull one specific unit into the result set. It is an OR clause, so it
-     * adds to whatever the query already matched rather than narrowing it.
+     * Narrow to one specific unit.
      */
     public function scopeWhereUnit(Builder $query, int $unit_id): void
     {
-        $query->orWhere('id', '=', $unit_id);
+        $query->where('units.id', '=', $unit_id);
     }
 
     public function scopeWhereSearch(Builder $query, string $search): Builder

@@ -16,6 +16,9 @@ use App\Domains\Contacts\Models\Customer;
  */
 class SerialNumberService
 {
+    /** The longest a sequence or random token may be. */
+    private const MAX_WIDTH = 64;
+
     public const VALID_PLACEHOLDERS = ['CUSTOMER_SERIES', 'SEQUENCE', 'DATE_FORMAT', 'SERIES', 'RANDOM_SEQUENCE', 'DELIMITER', 'CUSTOMER_SEQUENCE'];
 
     /**
@@ -78,7 +81,12 @@ class SerialNumberService
      */
     public function setModelObject($id = null)
     {
-        $this->ob = $this->model::find($id);
+        // When a company is set, a model from another company must not seed
+        // the sequence: the next-number endpoint takes model_id from the
+        // request, and an unscoped find leaked foreign sequence numbers.
+        $this->ob = $this->company
+            ? $this->model::where('company_id', $this->company)->find($id)
+            : $this->model::find($id);
 
         if ($this->ob && $this->ob->sequence_number) {
             $this->nextSequenceNumber = $this->ob->sequence_number;
@@ -109,7 +117,9 @@ class SerialNumberService
      */
     public function setCustomer($customer = null)
     {
-        $this->customer = Customer::find($customer);
+        $this->customer = $this->company
+            ? Customer::where('company_id', $this->company)->find($customer)
+            : Customer::find($customer);
 
         return $this;
     }
@@ -373,13 +383,23 @@ class SerialNumberService
     private function renderPlaceholder(string $name, string $value): string
     {
         return match ($name) {
-            'SEQUENCE' => str_pad($this->nextSequenceNumber, $value ?: 6, 0, STR_PAD_LEFT),
-            'CUSTOMER_SEQUENCE' => str_pad($this->nextCustomerSequenceNumber, $value, 0, STR_PAD_LEFT),
+            'SEQUENCE' => str_pad($this->nextSequenceNumber, $this->width($value) ?: 6, 0, STR_PAD_LEFT),
+            'CUSTOMER_SEQUENCE' => str_pad($this->nextCustomerSequenceNumber, $this->width($value), 0, STR_PAD_LEFT),
             'DATE_FORMAT' => date($value ?: 'Y'),
-            'RANDOM_SEQUENCE' => substr(bin2hex(random_bytes($value ?: 6)), 0, $value ?: 6),
+            'RANDOM_SEQUENCE' => substr(bin2hex(random_bytes($this->width($value) ?: 6)), 0, $this->width($value) ?: 6),
             'CUSTOMER_SERIES' => isset($this->customer) ? ($this->customer->prefix ?? 'CST') : 'CST',
             default => $value,
         };
+    }
+
+    /**
+     * How many characters a token asks for. The value is whatever the format
+     * says, and the preview takes the format from the request, so anything
+     * that is not a number counts as none and the length is capped.
+     */
+    private function width(string $value): int
+    {
+        return min(max((int) $value, 0), self::MAX_WIDTH);
     }
 
     /**
