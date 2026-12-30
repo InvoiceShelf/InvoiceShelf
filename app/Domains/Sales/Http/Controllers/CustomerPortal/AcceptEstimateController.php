@@ -6,6 +6,7 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Sales\Events\EstimateAnswered;
 use App\Domains\Sales\Http\Requests\AnswerEstimateRequest;
 use App\Domains\Sales\Http\Resources\CustomerPortal\EstimateResource;
+use App\Domains\Sales\Models\Estimate;
 use App\Platform\Http\Controller;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -23,7 +24,11 @@ class AcceptEstimateController extends Controller
     {
         $contact = Auth::guard('customer')->id();
 
-        $estimate = $company->estimates()->whereCustomer($contact)->where('id', $id)->first();
+        $estimate = $company->estimates()
+            ->whereCustomer($contact)
+            ->where('status', '<>', Estimate::STATUS_DRAFT)
+            ->where('id', $id)
+            ->first();
 
         if ($estimate === null) {
             return response()->json(['error' => 'estimate_not_found'], Response::HTTP_NOT_FOUND);

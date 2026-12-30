@@ -48,7 +48,7 @@ final class PdfHtmlSanitizer
             $toRemove = [];
 
             foreach ($element->attributes as $attr) {
-                if (self::shouldRemoveAttribute($attr->name)) {
+                if (! self::mayKeep($attr->name, (string) $attr->value)) {
                     $toRemove[] = $attr->name;
                 }
             }
@@ -67,23 +67,33 @@ final class PdfHtmlSanitizer
         return $result;
     }
 
-    private static function shouldRemoveAttribute(string $name): bool
+    /**
+     * The attributes that may stay, and what their value may look like. A
+     * renderer turns more of them into styles than one would think ("bgcolor",
+     * "width"), and a style can load an address, so anything not named here
+     * goes.
+     */
+    private const ALLOWED_ATTRIBUTES = [
+        'align' => '/^(left|right|center|justify)$/iD',
+        'valign' => '/^(top|middle|bottom|baseline)$/iD',
+        'bgcolor' => '/^#?[a-z0-9]+$/iD',
+        'width' => '/^\d+(\.\d+)?(px|%)?$/iD',
+        'height' => '/^\d+(\.\d+)?(px|%)?$/iD',
+        'border' => '/^\d+$/D',
+        'cellpadding' => '/^\d+$/D',
+        'cellspacing' => '/^\d+$/D',
+        'colspan' => '/^\d+$/D',
+        'rowspan' => '/^\d+$/D',
+        'start' => '/^\d+$/D',
+        'dir' => '/^(ltr|rtl|auto)$/iD',
+        'lang' => '/^[a-z0-9\-]+$/iD',
+        'class' => '/^[\w\- ]*$/D',
+    ];
+
+    private static function mayKeep(string $name, string $value): bool
     {
-        $lower = strtolower($name);
+        $pattern = self::ALLOWED_ATTRIBUTES[strtolower($name)] ?? null;
 
-        if (str_starts_with($lower, 'on')) {
-            return true;
-        }
-
-        return in_array($lower, [
-            'style',
-            'src',
-            'href',
-            'srcset',
-            'srcdoc',
-            'poster',
-            'formaction',
-            'xlink:href',
-        ], true);
+        return $pattern !== null && preg_match($pattern, trim($value)) === 1;
     }
 }

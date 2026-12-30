@@ -73,7 +73,7 @@ it('scopes note name uniqueness by company and type', function () {
         ->assertSuccessful();
 });
 
-it('demotes other default notes of the type across companies — the known defect', function () {
+it('leaves the default notes of other companies alone', function () {
     $otherCompany = DB::table('companies')->insertGetId([
         'name' => 'Other Co', 'slug' => 'other-co', 'created_at' => now(), 'updated_at' => now(),
     ]);
@@ -85,5 +85,5 @@ it('demotes other default notes of the type across companies — the known defec
     postJson('/api/v1/notes', ['type' => 'Invoice', 'name' => 'Our default', 'notes' => 'y', 'is_default' => true])
         ->assertSuccessful();
 
-    expect((bool) DB::table('notes')->where('company_id', $otherCompany)->value('is_default'))->toBeFalse();
+    expect((bool) DB::table('notes')->where('company_id', $otherCompany)->value('is_default'))->toBeTrue();
 });

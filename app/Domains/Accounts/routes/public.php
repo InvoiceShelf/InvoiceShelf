@@ -11,10 +11,10 @@ Route::prefix('auth')->group(function (): void {
     // Ten attempts a minute: password guessing, not traffic. The third
     // argument prefixes the counter: without it this shares a key with the
     // API group's own limiter and both would count the same request.
-    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1,login');
+    Route::post('login', [AuthController::class, 'login'])->middleware(['throttle:10,1,login', 'throttle:login']);
     Route::post('logout', [AuthController::class, 'logout'])->middleware(['auth:sanctum']); // needs the token it revokes
-    Route::post('password/email', [ForgotPasswordController::class, 'sendResetLinkEmail'])->middleware('throttle:10,2');
-    Route::post('/reset/password', [ResetPasswordController::class, 'reset']); // the mailed token travels in the body
+    Route::post('password/email', [ForgotPasswordController::class, 'sendResetLinkEmail'])->middleware('throttle:10,2,forgot');
+    Route::post('/reset/password', [ResetPasswordController::class, 'reset'])->middleware('throttle:10,2,reset'); // the mailed token travels in the body
 
     // Single sign-on for the mobile app (SsoHandoffController). Starting one
     // is throttled like the password sign-in. Trading the code has a looser
@@ -25,4 +25,4 @@ Route::prefix('auth')->group(function (): void {
 });
 
 Route::get('/invitations/{token}/details', [InvitationRegistrationController::class, 'details']);
-Route::post('/auth/register-with-invitation', [InvitationRegistrationController::class, 'register']);
+Route::post('/auth/register-with-invitation', [InvitationRegistrationController::class, 'register'])->middleware('throttle:10,1,register');

@@ -3,6 +3,7 @@
 namespace App\Domains\Receivables\Http\Requests;
 
 use App\Domains\Receivables\Models\PaymentMethod;
+use App\Support\Http\ChecksForUpdate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -12,6 +13,8 @@ use Illuminate\Validation\Rules\Unique;
  */
 class PaymentMethodRequest extends FormRequest
 {
+    use ChecksForUpdate;
+
     /**
      * The payment-method abilities are checked by the controller.
      */
@@ -53,7 +56,7 @@ class PaymentMethodRequest extends FormRequest
     {
         $rule = Rule::unique('payment_methods')->where('company_id', $this->header('company'));
 
-        return $this->isMethod('PUT')
+        return $this->isUpdate()
             ? $rule->ignore($this->route('payment_method'), 'id')
             : $rule;
     }

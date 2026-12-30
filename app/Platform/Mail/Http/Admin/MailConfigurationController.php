@@ -59,9 +59,11 @@ class MailConfigurationController extends Controller
     {
         $this->authorize(self::ABILITY);
 
-        return response()->json(
-            $this->mailConfigurationService->getGlobalConfig()
-        );
+        return response()->json([
+            ...$this->mailConfigurationService->getGlobalConfig(),
+            // What links in emails are built from.
+            'app_url' => config('app.url'),
+        ]);
     }
 
     /**

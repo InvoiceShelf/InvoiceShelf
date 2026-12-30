@@ -77,6 +77,16 @@ elif [ ! -e /var/www/html/.env ]; then
     	/inject.sh
 fi
 
+# Links in emails are built from APP_URL and never from the request, which can
+# name any host. The .env in here does not outlive the container, so the address
+# belongs in the container's environment.
+if [ -z "$APP_URL" ] && ! grep -q "^APP_URL=." /var/www/html/.env 2>/dev/null; then
+    echo "!!!! APP_URL is not set, so password reset and document links in emails"
+    echo "!!!! will not work. Set it in the container's environment to the address"
+    echo "!!!! people open, for example APP_URL=https://invoices.example.com"
+    echo "!!!!"
+fi
+
 if [ "$DB_CONNECTION" = "sqlite" ] || [ -z "$DB_CONNECTION" ]; then
     echo "**** Configure SQLite3 database ****"
     if [ ! -n "$DB_DATABASE" ]; then

@@ -55,15 +55,7 @@ class ExpensesController extends Controller
 
         // Counted afresh rather than taken off the page, so the tally covers
         // everything on file for the contact, filters and paging aside.
-        //
-        // Except that it does not: there is no such scope, so the name falls
-        // through to a dynamic clause on a column named "customer" that no
-        // version of this table has ever had. SQLite reads the unmatched
-        // identifier as the string 'customer', compares it to the contact id
-        // and matches nothing, so the tally is reported as zero; MySQL and
-        // PostgreSQL reject the column outright and the listing fails. Left
-        // exactly as it stands.
-        $recorded = Expense::whereCustomer($contact)->count();
+        $recorded = Expense::whereUser($contact)->count();
 
         return ExpenseResource::collection($page)->additional([
             'meta' => ['expenseTotalCount' => $recorded],

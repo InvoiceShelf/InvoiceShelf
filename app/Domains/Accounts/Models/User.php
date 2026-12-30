@@ -25,7 +25,9 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\PersonalAccessToken;
 use Silber\Bouncer\BouncerFacade;
 use Silber\Bouncer\Database\HasRolesAndAbilities;
 use Spatie\MediaLibrary\HasMedia;
@@ -661,5 +663,30 @@ class User extends Authenticatable implements HasMedia
     private static function wildcard($term): string
     {
         return '%'.$term.'%';
+    }
+
+    /**
+     * Sign the account out everywhere a token is held, except in the client
+     * that is making this request.
+     */
+    public function revokeOtherTokens(): void
+    {
+        // The record at hand may be another copy of the user making the request.
+        $caller = Auth::user();
+        $isCaller = $caller instanceof self && $caller->is($this);
+
+        // A browser session carries a stand-in that is not stored anywhere.
+        $current = $isCaller ? $caller->currentAccessToken() : null;
+
+        $this->tokens()
+            ->when($current instanceof PersonalAccessToken ? $current->getKey() : null, fn ($query, $id) => $query->whereKeyNot($id))
+            ->delete();
+
+        // A "remember me" cookie opens a session without the password.
+        $this->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
+
+        if ($isCaller && $caller !== $this) {
+            $caller->refresh();
+        }
     }
 }

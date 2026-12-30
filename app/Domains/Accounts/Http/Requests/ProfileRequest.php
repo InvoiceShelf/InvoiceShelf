@@ -38,7 +38,7 @@ class ProfileRequest extends FormRequest
     {
         return [
             'name' => ['required'],
-            'password' => ['nullable', 'min:8'],
+            'password' => ['nullable', 'string', 'min:8'],
             'email' => [
                 'required',
                 new IdnEmail,

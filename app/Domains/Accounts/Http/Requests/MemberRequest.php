@@ -6,6 +6,7 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
 use App\Rules\IdnEmail;
 use App\Rules\RoleExistsInCompany;
+use App\Support\Http\ChecksForUpdate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -29,6 +30,8 @@ use Illuminate\Validation\Validator;
  */
 class MemberRequest extends FormRequest
 {
+    use ChecksForUpdate;
+
     /** The columns copied out of the payload onto the account row. */
     private const ACCOUNT_FIELDS = [
         'name',
@@ -52,11 +55,37 @@ class MemberRequest extends FormRequest
     }
 
     /**
+     * The form sends back every company it was shown. Those the caller does not
+     * own stay exactly as they are, so they are left out rather than refused.
+     */
+    protected function prepareForValidation(): void
+    {
+        $member = $this->route('member');
+
+        if (! $member instanceof User || ! is_array($this->input('companies'))) {
+            return;
+        }
+
+        $untouched = $member->companies()
+            ->whereNotIn('companies.id', $this->managedCompanyIds())
+            ->pluck('companies.id');
+
+        $this->merge([
+            'companies' => collect($this->input('companies'))
+                ->reject(fn (mixed $row): bool => is_array($row)
+                    && is_numeric($row['id'] ?? null)
+                    && $untouched->contains((int) $row['id']))
+                ->values()
+                ->all(),
+        ]);
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
-        $editing = $this->getMethod() == 'PUT';
+        $editing = $this->isUpdate();
 
         $address = Rule::unique('users');
 
@@ -68,7 +97,7 @@ class MemberRequest extends FormRequest
             'name' => ['required'],
             'email' => ['required', new IdnEmail, $address],
             'phone' => ['nullable'],
-            'password' => $editing ? ['nullable', 'min:8'] : ['required', 'min:8'],
+            'password' => $editing ? ['nullable', 'string', 'min:8'] : ['required', 'string', 'min:8'],
             'companies' => ['required', 'array', 'min:1'],
             'companies.*.id' => ['required', 'integer', 'distinct', Rule::in($this->managedCompanyIds())],
             'companies.*.role' => ['required', 'string', new RoleExistsInCompany],
@@ -108,7 +137,7 @@ class MemberRequest extends FormRequest
     {
         $member = $this->route('member');
 
-        if ($this->getMethod() !== 'PUT' || $member === null) {
+        if (! $this->isUpdate() || $member === null) {
             return false;
         }
 

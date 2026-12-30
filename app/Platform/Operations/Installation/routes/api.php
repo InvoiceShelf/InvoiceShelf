@@ -4,6 +4,7 @@ use App\Platform\Operations\Installation\Http\Controllers\AppDomainController;
 use App\Platform\Operations\Installation\Http\Controllers\DatabaseConfigurationController;
 use App\Platform\Operations\Installation\Http\Controllers\FilePermissionsController;
 use App\Platform\Operations\Installation\Http\Controllers\FinishController;
+use App\Platform\Operations\Installation\Http\Controllers\InstallationTokenController;
 use App\Platform\Operations\Installation\Http\Controllers\LanguagesController;
 use App\Platform\Operations\Installation\Http\Controllers\LoginController;
 use App\Platform\Operations\Installation\Http\Controllers\OnboardingWizardController;
@@ -19,6 +20,9 @@ Route::controller(OnboardingWizardController::class)->group(function () {
 
 Route::post('/wizard-language', [OnboardingWizardController::class, 'saveLanguage'])->middleware('installation-token');
 Route::get('/languages', [LanguagesController::class, 'languages']);
+
+// Answers whether the token is right, before the wizard walks on with it.
+Route::post('/token', InstallationTokenController::class)->middleware('installation-token');
 
 // Pre-flight panels: interpreter and extension versions, then the directories
 // the application has to be able to write to.

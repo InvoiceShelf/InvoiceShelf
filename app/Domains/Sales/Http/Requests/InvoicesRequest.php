@@ -11,6 +11,7 @@ use App\Domains\Sales\Models\Invoice;
 use App\Platform\Pdf\Rules\PdfTemplateExists;
 use App\Rules\BelongsToCompany;
 use App\Rules\PaymentLink;
+use App\Support\Http\ChecksForUpdate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -22,6 +23,7 @@ use Illuminate\Validation\Validator;
  */
 class InvoicesRequest extends FormRequest
 {
+    use ChecksForUpdate;
     use Concerns\ValidatesDocumentTaxPlaceholders;
     use ValidatesCustomFields;
 
@@ -92,7 +94,7 @@ class InvoicesRequest extends FormRequest
     {
         $rule = Rule::unique('invoices')->where('company_id', $this->header('company'));
 
-        return $this->isMethod('PUT')
+        return $this->isUpdate()
             ? $rule->ignore($this->route('invoice')->id)
             : $rule;
     }

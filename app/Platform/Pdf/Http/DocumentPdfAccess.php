@@ -2,6 +2,7 @@
 
 namespace App\Platform\Pdf\Http;
 
+use App\Support\CustomerSession;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -28,9 +29,10 @@ final class DocumentPdfAccess
 
     private static function allows(Model $document): bool
     {
-        $customer = Auth::guard('customer')->user();
+        $customer = CustomerSession::customer();
 
-        if ($customer !== null && (int) $customer->getKey() === (int) $document->customer_id) {
+        // What is still a draft has not been sent to anybody.
+        if ($customer !== null && (int) $customer->getKey() === (int) $document->customer_id && $document->status !== 'DRAFT') {
             return true;
         }
 

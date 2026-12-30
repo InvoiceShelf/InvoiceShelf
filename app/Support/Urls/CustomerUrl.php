@@ -38,7 +38,7 @@ final class CustomerUrl
     {
         $portal = self::portalUrl();
 
-        return $portal === null ? url($path) : $portal.'/'.ltrim($path, '/');
+        return $portal === null ? AppUrl::to($path) : $portal.'/'.ltrim($path, '/');
     }
 
     /**
@@ -50,7 +50,7 @@ final class CustomerUrl
     {
         $portal = self::portalUrl();
 
-        return $portal === null ? route($name, $parameters) : $portal.route($name, $parameters, false);
+        return $portal === null ? AppUrl::route($name, $parameters) : $portal.route($name, $parameters, false);
     }
 
     /**

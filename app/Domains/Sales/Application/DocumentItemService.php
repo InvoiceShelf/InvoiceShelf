@@ -5,7 +5,9 @@ namespace App\Domains\Sales\Application;
 use App\Domains\Metadata\Contracts\CustomFieldValueWriter;
 use App\Support\DocumentTotals;
 use App\Support\MoneyConversion;
+use App\Support\RequestRows;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 
 class DocumentItemService
 {
@@ -39,6 +41,11 @@ class DocumentItemService
         $exchangeRate = $document->exchange_rate;
 
         foreach ($items as $item) {
+            $nested = Arr::only($item, ['taxes', 'custom_fields']);
+            // Which line of the invoice a credit note reverses. Only its own
+            // service says so, and it is the one that writes rows as they are.
+            $source = $recompute ? null : ($item['source_invoice_item_id'] ?? null);
+            $item = RequestRows::item($item);
             $item['company_id'] = $document->company_id;
             $item['exchange_rate'] = $exchangeRate;
 
@@ -58,20 +65,20 @@ class DocumentItemService
                 }
             }
 
-            if (array_key_exists('recurring_invoice_id', $item)) {
-                unset($item['recurring_invoice_id']);
+            if ($source !== null) {
+                $item['source_invoice_item_id'] = $source;
             }
 
             $createdItem = $document->items()->create($item);
 
-            if (array_key_exists('taxes', $item) && $item['taxes']) {
-                foreach ($item['taxes'] as $tax) {
+            if (! empty($nested['taxes'])) {
+                foreach ($nested['taxes'] as $tax) {
                     if (empty($tax['tax_type_id'])) {
                         // UI placeholder row for per-item tax mode; never persist.
                         continue;
                     }
 
-                    $tax = $this->withoutOwnerKeys($tax);
+                    $tax = RequestRows::tax($tax);
                     $tax['company_id'] = $document->company_id;
                     $tax['exchange_rate'] = $document->exchange_rate;
                     $tax['currency_id'] = $document->currency_id;
@@ -86,8 +93,8 @@ class DocumentItemService
                 }
             }
 
-            if (array_key_exists('custom_fields', $item) && $item['custom_fields']) {
-                $this->customFieldValueWriter->attach($createdItem, $item['custom_fields']);
+            if (! empty($nested['custom_fields'])) {
+                $this->customFieldValueWriter->attach($createdItem, $nested['custom_fields']);
             }
         }
     }
@@ -133,7 +140,7 @@ class DocumentItemService
         $exchangeRate = $document->exchange_rate;
 
         foreach ($taxes as $tax) {
-            $tax = $this->withoutOwnerKeys($tax);
+            $tax = RequestRows::tax($tax);
             $tax['company_id'] = $document->company_id;
             $tax['exchange_rate'] = $document->exchange_rate;
             $tax['currency_id'] = $document->currency_id;
@@ -146,32 +153,5 @@ class DocumentItemService
                 $document->taxes()->create($tax);
             }
         }
-    }
-
-    /**
-     * A tax row without the keys that tie it to the document it was read from.
-     *
-     * Copies (convert, clone, a row lifted off a recurring template) hand over
-     * `$tax->toArray()`; the owner keys it carries would otherwise survive next
-     * to the ones the relation sets, leaving the new row attached to the source
-     * document as well.
-     *
-     * @param  array<string, mixed>  $tax
-     * @return array<string, mixed>
-     */
-    private function withoutOwnerKeys(array $tax): array
-    {
-        unset(
-            $tax['id'],
-            $tax['invoice_id'],
-            $tax['invoice_item_id'],
-            $tax['estimate_id'],
-            $tax['estimate_item_id'],
-            $tax['recurring_invoice_id'],
-            $tax['created_at'],
-            $tax['updated_at'],
-        );
-
-        return $tax;
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Domains\Accounts\Http\Requests;
 
 use App\Domains\Accounts\Models\RolePreset;
+use App\Support\Http\ChecksForUpdate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,6 +17,8 @@ use Illuminate\Validation\Rule;
  */
 class RoleRequest extends FormRequest
 {
+    use ChecksForUpdate;
+
     /**
      * Access is settled by the role policy in the controller, not here.
      */
@@ -31,7 +34,7 @@ class RoleRequest extends FormRequest
     {
         $name = Rule::unique('roles')->where('scope', $this->header('company'));
 
-        if ($this->getMethod() === 'PUT') {
+        if ($this->isUpdate()) {
             $name->ignore($this->route('role')->id, 'id');
         }
 

@@ -82,7 +82,7 @@ class InvitationService
         }
 
         // Add user to company
-        $user->companies()->attach($invitation->company_id);
+        $user->companies()->syncWithoutDetaching([$invitation->company_id]);
 
         // Assign role scoped to the invitation's company
         $role = Role::withoutGlobalScopes()->find($invitation->role_id);
@@ -120,7 +120,20 @@ class InvitationService
     }
 
     /**
-     * Get all pending invitations for a user (by user_id or email).
+     * Tie the open invitations sent to this address to the account that was
+     * just registered through one of them, which proves the address is theirs.
+     */
+    public function claimForNewAccount(User $user): void
+    {
+        CompanyInvitation::query()
+            ->where('email', $user->email)
+            ->whereNull('user_id')
+            ->pending()
+            ->update(['user_id' => $user->id]);
+    }
+
+    /**
+     * Get all pending invitations for a user.
      */
     public function getPendingForUser(User $user): Collection
     {

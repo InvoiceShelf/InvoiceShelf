@@ -47,6 +47,7 @@ class PrivateNetworkGuard
         '198.18.0.0/15',    // benchmarking
         '198.51.100.0/24',  // TEST-NET-2
         '203.0.113.0/24',   // TEST-NET-3
+        '224.0.0.0/4',      // multicast
         '240.0.0.0/4',      // reserved (incl. 255.255.255.255 broadcast)
     ];
 
@@ -63,7 +64,12 @@ class PrivateNetworkGuard
         '::/128',       // unspecified
         'fc00::/7',     // unique local address
         'fe80::/10',    // link-local
+        'fec0::/10',    // site-local (deprecated)
+        'ff00::/8',     // multicast
+        '::/96',        // IPv4-compatible (embeds IPv4)
         '64:ff9b::/96', // NAT64 (embeds IPv4)
+        '64:ff9b:1::/48', // local-use NAT64 (embeds IPv4)
+        '2002::/16',    // 6to4 (embeds IPv4)
         '2001:db8::/32', // documentation
     ];
 

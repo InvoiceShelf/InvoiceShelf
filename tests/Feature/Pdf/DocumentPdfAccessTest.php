@@ -17,8 +17,8 @@ beforeEach(function (): void {
 
     $this->company = Company::query()->first();
     $this->customer = Customer::factory()->create(['company_id' => $this->company->id]);
-    $this->invoice = Invoice::factory()->create(['company_id' => $this->company->id, 'customer_id' => $this->customer->id]);
-    $this->estimate = Estimate::factory()->create(['company_id' => $this->company->id, 'customer_id' => $this->customer->id]);
+    $this->invoice = Invoice::factory()->sent()->create(['company_id' => $this->company->id, 'customer_id' => $this->customer->id]);
+    $this->estimate = Estimate::factory()->sent()->create(['company_id' => $this->company->id, 'customer_id' => $this->customer->id]);
     $this->payment = Payment::factory()->create(['company_id' => $this->company->id, 'customer_id' => $this->customer->id]);
 });
 

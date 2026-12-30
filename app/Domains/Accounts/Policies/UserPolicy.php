@@ -54,7 +54,7 @@ class UserPolicy
      */
     public function update(User $user, User $model): bool
     {
-        return $this->mayActOn($user, $model);
+        return $this->mayActOn($user, $model) && $this->isNotAboveThem($user, $model);
     }
 
     /**
@@ -65,7 +65,7 @@ class UserPolicy
      */
     public function delete(User $user, User $model): bool
     {
-        return $this->mayActOn($user, $model);
+        return $this->mayActOn($user, $model) && $this->isNotAboveThem($user, $model);
     }
 
     /**
@@ -135,5 +135,15 @@ class UserPolicy
         }
 
         return $target->companies()->whereKey($activeCompanyId)->exists();
+    }
+
+    /**
+     * A platform administrator may be a member of somebody's company. Owning
+     * that company must not be a way to their account, and through it to the
+     * whole installation.
+     */
+    private function isNotAboveThem(User $user, User $target): bool
+    {
+        return $user->isSuperAdmin() || ! $target->isSuperAdmin();
     }
 }

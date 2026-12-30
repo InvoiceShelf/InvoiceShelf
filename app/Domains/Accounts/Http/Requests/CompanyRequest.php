@@ -2,10 +2,10 @@
 
 namespace App\Domains\Accounts\Http\Requests;
 
+use App\Domains\Accounts\Models\Company;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\Validator;
@@ -93,7 +93,7 @@ class CompanyRequest extends FormRequest
     {
         return array_merge(
             Arr::only($this->validated(), self::COMPANY_FIELDS),
-            ['slug' => Str::slug($this->name)]
+            ['slug' => Company::freeSlug((string) $this->name, $this->header('company'))]
         );
     }
 }

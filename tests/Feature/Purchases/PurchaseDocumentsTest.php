@@ -53,6 +53,18 @@ test('bills and source attachments stay private and can be opened and voided', f
     $this->getJson('/api/v1/bills/'.$bill['id'])->assertOk()->assertJsonPath('data.void_reason', 'Duplicate supplier invoice');
 });
 
+test('attachments stay off the public disk even where it is the default', function () {
+    config(['media-library.disk_name' => 'public']);
+    Storage::fake('public');
+    Storage::fake('local');
+    $bill = $this->postJson('/api/v1/bills', purchaseBillPayload($this))->assertSuccessful()->json('data');
+
+    $upload = $this->post('/api/v1/bills/'.$bill['id'].'/attachments', ['file' => UploadedFile::fake()->create('supplier.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])->assertCreated();
+
+    expect(Storage::disk('public')->allFiles())->toBe([])->and(Storage::disk('local')->allFiles())->toHaveCount(1);
+    $this->get('/api/v1/bills/'.$bill['id'].'/attachments/'.$upload->json('data.id'))->assertOk();
+});
+
 test('a bill supplier can be corrected before settlement and is locked afterwards', function () {
     $other = Supplier::create(['company_id' => $this->companyId, 'name' => 'Correct supplier', 'currency_id' => $this->currencyId]);
     $data = purchaseBillPayload($this, 1000);

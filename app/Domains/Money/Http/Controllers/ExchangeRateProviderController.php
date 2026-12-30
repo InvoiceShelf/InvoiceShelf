@@ -47,7 +47,10 @@ class ExchangeRateProviderController extends Controller
 
         $payload = $request->getExchangeRateProviderPayload();
 
-        $taken = $this->exchangeRateProviderService->checkActiveCurrencies($payload['currencies'] ?? []);
+        $taken = $this->exchangeRateProviderService->checkActiveCurrencies(
+            (int) $payload['company_id'],
+            $payload['currencies'] ?? [],
+        );
 
         if ($taken->isNotEmpty()) {
             return respondJson('currency_used', 'Currency used.');
@@ -78,9 +81,10 @@ class ExchangeRateProviderController extends Controller
 
         $payload = $request->getExchangeRateProviderPayload();
 
-        $taken = $this->exchangeRateProviderService->checkUpdateActiveCurrencies(
-            $exchangeRateProvider,
+        $taken = $this->exchangeRateProviderService->checkActiveCurrencies(
+            (int) $exchangeRateProvider->company_id,
             $payload['currencies'] ?? [],
+            $exchangeRateProvider,
         );
 
         if ($taken->isNotEmpty()) {

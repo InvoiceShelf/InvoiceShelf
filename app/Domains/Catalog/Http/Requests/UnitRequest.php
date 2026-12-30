@@ -2,6 +2,7 @@
 
 namespace App\Domains\Catalog\Http\Requests;
 
+use App\Support\Http\ChecksForUpdate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,6 +14,8 @@ use Illuminate\Validation\Rule;
  */
 class UnitRequest extends FormRequest
 {
+    use ChecksForUpdate;
+
     /**
      * Access is settled by the unit policy in the controller.
      */
@@ -30,10 +33,7 @@ class UnitRequest extends FormRequest
     public function rules(): array
     {
         $free = Rule::unique('units')->where('company_id', $this->header('company'));
-
-        // Quirk kept as is: only PUT excuses the edited row from the name
-        // check. A PATCH would collide with its own stored name.
-        if ($this->isMethod('PUT')) {
+        if ($this->isUpdate()) {
             $free->ignore($this->route('unit'), 'id');
         }
 

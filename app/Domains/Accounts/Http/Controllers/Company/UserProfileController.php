@@ -32,6 +32,10 @@ class UserProfileController extends Controller
 
         $account->update($request->getProfilePayload());
 
+        if ($account->wasChanged('password')) {
+            $account->revokeOtherTokens();
+        }
+
         if ($customFields = $request->input('customFields')) {
             $this->customFieldValueWriter->update($account, $customFields, $request->header('company'));
         }

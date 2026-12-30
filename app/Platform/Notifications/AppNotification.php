@@ -4,6 +4,7 @@ namespace App\Platform\Notifications;
 
 use App\Platform\Notifications\Channels\CompanyDatabaseChannel;
 use App\Support\SpaTranslations;
+use App\Support\Urls\AppUrl;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -62,11 +63,11 @@ class AppNotification extends Notification
             ->markdown('emails.notification', [
                 'title' => $title,
                 'body' => $this->translate($this->message->bodyKey()),
-                'url' => $this->message->url ? url($this->message->url) : null,
+                'url' => $this->message->url ? AppUrl::to($this->message->url) : null,
                 'action' => SpaTranslations::get($this->mailLocale, 'inbox.open'),
                 'preferences' => $notifiable instanceof AnonymousNotifiable
                     ? null
-                    : url('/admin/account-settings/notifications'),
+                    : AppUrl::to('/admin/account-settings/notifications'),
                 'preferencesLabel' => SpaTranslations::get($this->mailLocale, 'inbox.mail_footer'),
             ]);
     }

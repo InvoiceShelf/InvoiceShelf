@@ -3,6 +3,7 @@
 namespace App\Platform\Operations\Installation\Application;
 
 use App\Platform\Operations\Installation\Authentication\InstallWizardAuth;
+use App\Platform\Operations\Installation\Http\Middleware\RequireInstallationToken;
 use App\Platform\Operations\Models\Setting;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\File;
@@ -64,13 +65,15 @@ class InstallationState
     }
 
     /**
-     * Mark the installation finished: the installer closes, and the tokens it
-     * handed the setup wizard stop working, since nothing else ever revokes
-     * them.
+     * Mark the installation finished: the installer closes, the token read from
+     * the server goes, and the tokens it handed the setup wizard stop working,
+     * since nothing else ever revokes them.
      */
     public static function complete(): void
     {
         Setting::setSetting('profile_complete', self::COMPLETED);
+
+        File::delete(storage_path(RequireInstallationToken::TOKEN_PATH));
 
         Sanctum::$personalAccessTokenModel::query()
             ->where('name', InstallWizardAuth::TOKEN_NAME)

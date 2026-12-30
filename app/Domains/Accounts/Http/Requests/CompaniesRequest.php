@@ -2,9 +2,9 @@
 
 namespace App\Domains\Accounts\Http\Requests;
 
+use App\Domains\Accounts\Models\Company;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -97,7 +97,7 @@ class CompaniesRequest extends FormRequest
             Arr::only($this->validated(), self::COMPANY_FIELDS),
             [
                 'owner_id' => $this->user()->id,
-                'slug' => Str::slug($this->name),
+                'slug' => Company::freeSlug((string) $this->name),
             ]
         );
     }

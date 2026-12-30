@@ -61,7 +61,9 @@ final class OidcLoginService
 
         $users = $email === ''
             ? collect()
-            : User::query()->whereRaw('LOWER(email) = ?', [$email])->limit(2)->get();
+            : User::query()->whereRaw('LOWER(email) = ?', [$email])->limit(2)->get()
+                // Some databases take é for e; an address is this one or it is not.
+                ->filter(fn (User $user): bool => Str::lower($user->email) === $email);
 
         if ($users->count() !== 1) {
             throw new SsoSignInRefused('Sign-in with SSO refused: no single user has this email address.', SsoLogin::NO_ACCOUNT, $context);

@@ -14,6 +14,9 @@ uses(TestCase::class, RefreshDatabase::class)->in('Feature');
 uses(TestCase::class, RefreshDatabase::class)->in('Unit');
 uses(TestCase::class, RefreshDatabase::class)->in('Conformance');
 
+// Run on every database engine in CI, not only on SQLite.
+uses()->group('security')->in('Feature/Security');
+
 // Module-system tests scaffold, install, and remove real directories under
 // Modules. Paratest isolates the database but not that shared filesystem path,
 // so every filesystem-mutating module suite runs serially after the parallel

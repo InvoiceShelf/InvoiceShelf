@@ -9,6 +9,7 @@ use App\Platform\Storage\Rules\PathToZip;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 use Spatie\Backup\BackupDestination\Backup;
 use Spatie\Backup\Helpers\Format;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -85,7 +86,11 @@ class BackupsController extends Controller
     {
         $this->authorize('manage backups');
 
-        $payload = $request->all();
+        $payload = $request->validate([
+            // Part of the name of the archive, so only what the form offers.
+            'option' => ['nullable', 'string', Rule::in(['full', 'only-db', 'only-files'])],
+            'file_disk_id' => ['nullable', 'integer'],
+        ]);
 
         dispatch(new CreateBackupJob($payload))->onQueue(config('backup.queue.name'));
 

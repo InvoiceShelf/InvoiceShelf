@@ -3,6 +3,7 @@
 namespace App\Domains\Accounts\Mail;
 
 use App\Domains\Accounts\Models\CompanyInvitation;
+use App\Support\Urls\AppUrl;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -32,8 +33,8 @@ class CompanyInvitationMail extends Mailable
         $hasAccount = $this->invitation->user_id !== null;
 
         $acceptUrl = $hasAccount
-            ? url("/login?invitation={$token}")
-            : url("/register?invitation={$token}");
+            ? AppUrl::to("/login?invitation={$token}")
+            : AppUrl::to("/register?invitation={$token}");
 
         return new Content(
             markdown: 'emails.company-invitation',
@@ -43,7 +44,7 @@ class CompanyInvitationMail extends Mailable
                 'roleName' => $this->invitation->role->title,
                 'inviterName' => $this->invitation->invitedBy->name,
                 'acceptUrl' => $acceptUrl,
-                'declineUrl' => url("/invitations/{$token}/decline"),
+                'declineUrl' => AppUrl::to("/invitations/{$token}/decline"),
                 'hasAccount' => $hasAccount,
             ],
         );

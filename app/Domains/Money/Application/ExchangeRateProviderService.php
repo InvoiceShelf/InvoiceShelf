@@ -23,47 +23,29 @@ class ExchangeRateProviderService
     }
 
     /**
+     * The active providers of one company that already cover any of these
+     * currencies. Each company looks its rates up through its own providers,
+     * so what another company covers is no obstacle.
+     *
      * @param  array<int, string>  $currencies
      * @return Collection<int, ExchangeRateProvider>
      */
-    public function checkActiveCurrencies(array $currencies): Collection
+    public function checkActiveCurrencies(int $companyId, array $currencies, ?ExchangeRateProvider $except = null): Collection
     {
         if (empty($currencies)) {
             return new Collection;
         }
 
-        $query = ExchangeRateProvider::where('active', true);
-
-        foreach ($currencies as $currency) {
-            $query->orWhere(function ($q) use ($currency) {
-                $q->where('active', true)
-                    ->whereJsonContains('currencies', $currency);
-            });
-        }
-
-        return $query->get();
-    }
-
-    /**
-     * @param  array<int, string>  $currencies
-     * @return Collection<int, ExchangeRateProvider>
-     */
-    public function checkUpdateActiveCurrencies(ExchangeRateProvider $provider, array $currencies): Collection
-    {
-        if (empty($currencies)) {
-            return new Collection;
-        }
-
-        $query = ExchangeRateProvider::where('id', '<>', $provider->id)
-            ->where('active', true);
-
-        $query->where(function ($q) use ($currencies) {
-            foreach ($currencies as $currency) {
-                $q->orWhereJsonContains('currencies', $currency);
-            }
-        });
-
-        return $query->get();
+        return ExchangeRateProvider::query()
+            ->where('company_id', $companyId)
+            ->where('active', true)
+            ->when($except, fn ($query) => $query->whereKeyNot($except->getKey()))
+            ->where(function ($query) use ($currencies): void {
+                foreach ($currencies as $currency) {
+                    $query->orWhereJsonContains('currencies', $currency);
+                }
+            })
+            ->get();
     }
 
     /** @param array<string, mixed> $configuration */

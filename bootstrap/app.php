@@ -38,6 +38,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Laravel\Sanctum\Http\Middleware\AuthenticateSession as AuthenticateStaffSession;
 use Lavary\Menu\ServiceProvider;
 use League\OAuth2\Server\Exception\OAuthServerException;
 
@@ -78,6 +79,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web([
             EncryptCookies::class,
             PreventRequestForgery::class,
+            // Ends a session opened with a password that has been changed since;
+            // the API group gets this from Sanctum.
+            AuthenticateStaffSession::class,
         ]);
 
         // First in the group, so what the demo refuses is refused before a

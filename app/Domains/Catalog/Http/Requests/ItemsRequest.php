@@ -5,6 +5,7 @@ namespace App\Domains\Catalog\Http\Requests;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
 use App\Rules\BelongsToCompany;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Validator;
 
 /**
@@ -42,6 +43,9 @@ class ItemsRequest extends FormRequest
             'price' => ['required'],
             'unit_id' => ['nullable', new BelongsToCompany('units', $this->header('company'))],
             'description' => ['nullable'],
+            'taxes' => ['sometimes', 'nullable', 'array'],
+            'taxes.*' => ['array'],
+            'taxes.*.tax_type_id' => ['required', new BelongsToCompany('tax_types', $this->header('company'))],
             ...$this->customFieldRules(),
         ];
     }
@@ -61,6 +65,6 @@ class ItemsRequest extends FormRequest
      */
     public function getItemPayload(): array
     {
-        return $this->withoutCustomFields($this->validated());
+        return Arr::except($this->withoutCustomFields($this->validated()), ['taxes']);
     }
 }

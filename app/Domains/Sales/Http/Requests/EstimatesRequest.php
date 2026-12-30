@@ -9,6 +9,7 @@ use App\Domains\Sales\Application\Composition\EstimateAttributes;
 use App\Domains\Sales\Models\Estimate;
 use App\Platform\Pdf\Rules\PdfTemplateExists;
 use App\Rules\BelongsToCompany;
+use App\Support\Http\ChecksForUpdate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -20,6 +21,7 @@ use Illuminate\Validation\Validator;
  */
 class EstimatesRequest extends FormRequest
 {
+    use ChecksForUpdate;
     use Concerns\ValidatesDocumentTaxPlaceholders;
     use ValidatesCustomFields;
 
@@ -89,7 +91,7 @@ class EstimatesRequest extends FormRequest
     {
         $rule = Rule::unique('estimates')->where('company_id', $this->header('company'));
 
-        return $this->isMethod('PUT')
+        return $this->isUpdate()
             ? $rule->ignore($this->route('estimate')->id)
             : $rule;
     }

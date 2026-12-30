@@ -8,6 +8,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * Drives the in-app upgrade one hop at a time.
@@ -54,6 +55,8 @@ class UpdateController extends Controller
 
         try {
             return $this->completed(Updater::unzip($request->input('path')));
+        } catch (HttpExceptionInterface $refusal) {
+            throw $refusal;
         } catch (Exception $failure) {
             return response()->json([
                 'success' => false,
@@ -127,8 +130,8 @@ class UpdateController extends Controller
         $this->authorizeUpdates();
 
         $request->validate([
-            'installed' => 'required',
-            'version' => 'required',
+            'installed' => ['required', 'string'],
+            'version' => ['required', 'string', 'regex:/^\d+\.\d+\.\d+[0-9A-Za-z.\-]*$/D'],
         ]);
 
         return response()->json(

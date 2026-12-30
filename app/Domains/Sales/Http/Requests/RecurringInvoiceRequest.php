@@ -195,7 +195,25 @@ class RecurringInvoiceRequest extends FormRequest
             $perItemDiscount
         );
 
-        $submitted = collect($this->withoutCustomFields($this->except('items', 'taxes')));
+        $submitted = collect($this->only([
+            'starts_at',
+            'send_automatically',
+            'notify_creator',
+            'status',
+            'frequency',
+            'limit_by',
+            'limit_count',
+            'limit_date',
+            'customer_id',
+            'template_name',
+            'notes',
+            'discount',
+            'discount_type',
+            'discount_val',
+            'tax_included',
+            'sales_tax_type',
+            'sales_tax_address_type',
+        ]));
 
         return $submitted
             ->merge([

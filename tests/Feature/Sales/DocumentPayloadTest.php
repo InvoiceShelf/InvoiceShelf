@@ -153,9 +153,7 @@ test('an invoice sent on save starts out sent', function () {
     $payload = documentRequest(InvoicesRequest::class, $input, $this->companyId, $this->user)->getInvoicePayload();
 
     expect($payload['status'])->toBe(Invoice::STATUS_SENT)
-        ->and($payload['invoiceSend'])->toBeTrue()
-        ->and($payload['subject'])->toBe('Hi')
-        ->and($payload['body'])->toBe('Body');
+        ->and($payload)->not->toHaveKeys(['invoiceSend', 'subject', 'body']);
 });
 
 test('a foreign invoice takes the submitted rate and is denominated in the customer currency', function () {

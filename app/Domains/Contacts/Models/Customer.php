@@ -374,4 +374,13 @@ class Customer extends Authenticatable implements HasMedia
     {
         return '%'.$term.'%';
     }
+
+    /**
+     * Names the one customer a reset token is for. Staff and other companies'
+     * customers can have the same address, or one the database takes for it.
+     */
+    public function getEmailForPasswordReset(): string
+    {
+        return 'customer-'.$this->getKey();
+    }
 }

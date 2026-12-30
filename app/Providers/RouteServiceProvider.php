@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Domains\Accounts\Models\Company;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as FrameworkRouteServiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 class RouteServiceProvider extends FrameworkRouteServiceProvider
 {
@@ -51,5 +53,21 @@ class RouteServiceProvider extends FrameworkRouteServiceProvider
     protected function configureRateLimiting(): void
     {
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60));
+
+        // The address a request comes from can be forged behind an open proxy
+        // setting, so the account itself is limited as well.
+        RateLimiter::for('login', function (Request $request) {
+            $company = $request->route('company');
+            $portal = $company instanceof Company ? $company->slug : ($company ?? 'staff');
+            // The field this route signs in with, and no other: a second one
+            // would buy a fresh allowance with every value it is given.
+            $field = $request->is('api/v1/auth/login') ? 'username' : 'email';
+            $account = $portal.'|'.Str::transliterate(Str::lower((string) $request->string($field)));
+
+            return [
+                Limit::perMinute(10)->by('login|'.$account.'|'.$request->ip()),
+                Limit::perMinute(30)->by('login|'.$account),
+            ];
+        });
     }
 }

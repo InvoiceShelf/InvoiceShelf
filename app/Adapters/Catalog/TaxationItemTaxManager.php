@@ -4,6 +4,7 @@ namespace App\Adapters\Catalog;
 
 use App\Domains\Catalog\Contracts\ItemTaxManager;
 use App\Domains\Catalog\Models\Item;
+use App\Support\RequestRows;
 
 class TaxationItemTaxManager implements ItemTaxManager
 {
@@ -17,7 +18,7 @@ class TaxationItemTaxManager implements ItemTaxManager
 
         foreach ($taxes as $tax) {
             $item->taxes()->create([
-                ...$tax,
+                ...RequestRows::tax($tax),
                 'company_id' => $companyId,
             ]);
         }

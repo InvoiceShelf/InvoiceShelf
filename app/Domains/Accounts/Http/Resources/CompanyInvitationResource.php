@@ -32,8 +32,6 @@ class CompanyInvitationResource extends JsonResource
 
     private function isFor(Request $request): bool
     {
-        $email = $request->user()?->email;
-
-        return is_string($email) && strcasecmp($email, (string) $this->email) === 0;
+        return $this->user_id !== null && $request->user()?->id === $this->user_id;
     }
 }

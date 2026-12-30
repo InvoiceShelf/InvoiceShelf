@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useModalStore } from '@/scripts/stores/modal.store'
 import { useNotificationStore } from '@/scripts/stores/notification.store'
@@ -17,6 +17,29 @@ const isSaving = ref(false)
 const isFetchingInitialData = ref(false)
 const mailConfigData = ref<MailConfig | null>(null)
 const mailDrivers = ref<MailDriver[]>([])
+
+// Links in emails are built from the address the installation is configured
+// with. Opened under another address, they may well lead nowhere. Null when all
+// is well, empty when no address is configured at all.
+const currentOrigin = window.location.origin
+
+const mismatchedAppUrl = computed<string | null>(() => {
+  if (!mailConfigData.value) {
+    return null
+  }
+
+  const configured = mailConfigData.value.app_url
+
+  if (!configured) {
+    return ''
+  }
+
+  try {
+    return new URL(configured).origin === currentOrigin ? null : configured
+  } catch {
+    return configured
+  }
+})
 
 loadData()
 
@@ -88,6 +111,23 @@ function openMailTestModal(): void {
     :title="$t('settings.mail.mail_config')"
     :description="$t('settings.mail.mail_config_desc')"
   >
+    <div
+      v-if="mismatchedAppUrl !== null"
+      class="p-4 mt-4 rounded-lg bg-alert-warning-bg text-alert-warning-text"
+      role="alert"
+    >
+      <p class="text-sm font-medium">
+        {{ $t('settings.mail.app_url_mismatch_title') }}
+      </p>
+      <p class="mt-1 text-sm">
+        {{
+          mismatchedAppUrl
+            ? $t('settings.mail.app_url_mismatch_desc', { configured: mismatchedAppUrl })
+            : $t('settings.mail.app_url_missing_desc', { current: currentOrigin })
+        }}
+      </p>
+    </div>
+
     <div v-if="mailConfigData" class="mt-14">
       <MailConfigurationForm
         :config-data="mailConfigData"

@@ -7,6 +7,7 @@ use App\Platform\Mail\Contracts\MailConfigurator;
 use App\Platform\Operations\Managed\ManagedMode;
 use App\Platform\Operations\Models\Setting;
 use App\Rules\PublicHost;
+use App\Rules\SmtpAddress;
 use App\Support\Net\PrivateNetworkGuard;
 use Aws\Sdk;
 use Illuminate\Support\Facades\Config;
@@ -93,6 +94,14 @@ class MailConfigurationService implements MailConfigurator
         'from_mail',
     ];
 
+    /**
+     * What the installation itself sends with, kept while a company's own
+     * server is in use.
+     *
+     * @var array{mail: array<string, mixed>, services: array<string, mixed>}|null
+     */
+    private ?array $installation = null;
+
     public function getAvailableDrivers(): array
     {
         return array_values(array_filter(self::DRIVER_ORDER, fn (string $driver) => $this->isDriverAvailable($driver)));
@@ -165,6 +174,7 @@ class MailConfigurationService implements MailConfigurator
 
         $settings = Setting::getSettings($this->getGlobalSettingKeys())->all();
 
+        $this->returnToInstallation();
         $this->applyStoredSettings($settings, self::GLOBAL_SCOPE);
     }
 
@@ -172,6 +182,12 @@ class MailConfigurationService implements MailConfigurator
     {
         $settings = CompanySetting::getSettings($this->getCompanySettingKeys(), $companyId)->all();
         $ownTransport = ($settings['use_custom_mail_config'] ?? 'NO') === 'YES';
+
+        $this->returnToInstallation();
+        $this->installation = [
+            'mail' => Config::get('mail'),
+            'services' => Config::get('services'),
+        ];
 
         // Read by OutgoingSender: mail through a company's own server keeps
         // the sender the user chose.
@@ -182,6 +198,23 @@ class MailConfigurationService implements MailConfigurator
         }
 
         $this->applyStoredSettings($settings, self::COMPANY_SCOPE);
+    }
+
+    /**
+     * Drop what a company configured before. A scheduled run sends for one
+     * company after the other, and none may go out through another's server.
+     */
+    private function returnToInstallation(): void
+    {
+        if ($this->installation === null) {
+            return;
+        }
+
+        Mail::purge(Config::get('mail.default'));
+        Config::set($this->installation);
+        Mail::purge(Config::get('mail.default'));
+
+        $this->installation = null;
     }
 
     /**
@@ -274,7 +307,7 @@ class MailConfigurationService implements MailConfigurator
                     ? ['required', 'string', Rule::in(['tls', 'ssl'])]
                     : ['nullable', 'string', Rule::in(['none', 'tls', 'ssl'])],
                 'mail_scheme' => ['nullable', 'string', Rule::in(['smtp', 'smtps'])],
-                'mail_url' => $managed ? ['prohibited'] : ['nullable', 'string', ...$publicOnly],
+                'mail_url' => $managed ? ['prohibited'] : ['nullable', 'string', new SmtpAddress, ...$publicOnly],
                 'mail_timeout' => ['nullable', 'integer'],
                 'mail_local_domain' => ['nullable', 'string'],
             ],
@@ -405,9 +438,18 @@ class MailConfigurationService implements MailConfigurator
         Config::set('mail.mailers.smtp.password', $this->resolveStoredValue($settings, $scope, 'mail_password'));
         Config::set('mail.mailers.smtp.encryption', $this->resolveStoredValue($settings, $scope, 'mail_encryption'));
         Config::set('mail.mailers.smtp.scheme', $this->nullIfBlank($this->resolveStoredValue($settings, $scope, 'mail_scheme')));
-        Config::set('mail.mailers.smtp.url', $this->nullIfBlank($this->resolveStoredValue($settings, $scope, 'mail_url')));
+        // Never handed to Laravel as a URL: it would let one replace the
+        // transport. The parts that name an SMTP server are applied instead.
+        Config::set('mail.mailers.smtp.url', null);
+        foreach (SmtpUrl::BOOLEAN_OPTIONS as $option) {
+            Config::set("mail.mailers.smtp.{$option}", null);
+        }
         Config::set('mail.mailers.smtp.timeout', $this->nullIfBlank($this->resolveStoredValue($settings, $scope, 'mail_timeout')));
         Config::set('mail.mailers.smtp.local_domain', $this->nullIfBlank($this->resolveStoredValue($settings, $scope, 'mail_local_domain')));
+
+        foreach (SmtpUrl::parse($this->resolveStoredValue($settings, $scope, 'mail_url')) ?? [] as $option => $value) {
+            Config::set("mail.mailers.smtp.{$option}", $value);
+        }
     }
 
     private function applySesSettings(array $settings, string $scope): void

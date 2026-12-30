@@ -8,6 +8,7 @@ use App\Domains\Contacts\Contracts\CustomerAvatarManager;
 use App\Domains\Contacts\Http\Requests\CustomerPortal\CustomerProfileRequest;
 use App\Domains\Contacts\Http\Resources\CustomerPortal\CustomerResource;
 use App\Platform\Http\Controller;
+use App\Support\CustomerSession;
 use App\Support\Media\SafeFileName;
 use Illuminate\Http\Request;
 
@@ -28,6 +29,7 @@ class ProfileController extends Controller
             shippingAddress: $request->shippingAddress(),
             billingAddress: $request->billingAddress(),
         );
+        CustomerSession::remember($customer);
 
         if ((bool) $request->validated('is_customer_avatar_removed', false)) {
             $this->customerAvatarManager->clear($customer);

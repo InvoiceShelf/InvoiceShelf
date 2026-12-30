@@ -3,6 +3,7 @@
 namespace App\Domains\Accounts\Application;
 
 use App\Domains\Accounts\Contracts\MemberReferencesCleaner;
+use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
 use Illuminate\Support\Collection;
 use Silber\Bouncer\BouncerFacade;
@@ -67,7 +68,7 @@ class MemberService
      */
     public function update(User $user, array $attributes, iterable $companies, array $managedCompanyIds): User
     {
-        $user->update($attributes);
+        $this->updateAccount($user, $attributes);
 
         $memberships = collect($companies);
 
@@ -80,13 +81,7 @@ class MemberService
         // Access granted to outside clients inside a company the account just
         // left ends with the membership.
         foreach ($changes['detached'] as $companyId) {
-            $this->accessRevoker->revokeCompany($user->id, (int) $companyId);
-
-            // Or an invitation back into the company would restore the old
-            // role next to the new one.
-            BouncerFacade::scope()->onceTo((int) $companyId, function () use ($user): void {
-                BouncerFacade::sync($user)->roles([]);
-            });
+            $this->endMembership($user, (int) $companyId);
         }
 
         $this->grantRoles($user, $memberships);
@@ -95,22 +90,30 @@ class MemberService
     }
 
     /**
-     * Erase the named accounts, one after another.
+     * Take the named accounts out of a company.
      *
-     * An id naming nobody is skipped rather than reported. Everything the
-     * account authored outlives it: invoices, estimates, contacts, recurring
-     * invoices, expenses, payments and catalog entries are left standing with
-     * no author against them, and only the preferences rows, the single
-     * sign-on links and the account itself actually go.
+     * An account that is of no use anywhere else is erased with it: everything
+     * it authored outlives it, left standing with no author, and only the
+     * preferences rows, the single sign-on links and the account itself go.
+     * One that belongs to another company, owns one or runs the platform only
+     * loses this membership. Ids naming nobody, and the caller's own, are
+     * skipped.
      *
      * @param  array<int, int|string>  $ids
      */
-    public function delete(array $ids): bool
+    public function delete(array $ids, int $companyId, User $by): bool
     {
         foreach ($ids as $id) {
             $member = User::find($id);
 
-            if ($member === null) {
+            if ($member === null || $member->is($by)) {
+                continue;
+            }
+
+            if ($this->isNeededOutside($member, $companyId)) {
+                $member->companies()->detach($companyId);
+                $this->endMembership($member, $companyId);
+
                 continue;
             }
 
@@ -131,12 +134,47 @@ class MemberService
         return true;
     }
 
+    private function isNeededOutside(User $member, int $companyId): bool
+    {
+        return $member->isSuperAdmin()
+            || $member->companies()->where('companies.id', '<>', $companyId)->exists()
+            || Company::query()->where('owner_id', $member->id)->exists();
+    }
+
+    /**
+     * The account alone. A new password signs it out everywhere else.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function updateAccount(User $user, array $attributes): void
+    {
+        $user->update($attributes);
+
+        if ($user->wasChanged('password')) {
+            $user->revokeOtherTokens();
+            $this->accessRevoker->revokeUser($user->id);
+        }
+    }
+
     /**
      * Give the account exactly the one role each company named, discarding any
      * role it already held in that company.
      *
      * @param  Collection<int, array{id: int, role: string}>  $memberships
      */
+    private function endMembership(User $user, int $companyId): void
+    {
+        // Access granted to outside clients inside a company the account just
+        // left ends with the membership.
+        $this->accessRevoker->revokeCompany($user->id, $companyId);
+
+        // Or an invitation back into the company would restore the old
+        // role next to the new one.
+        BouncerFacade::scope()->onceTo($companyId, function () use ($user): void {
+            BouncerFacade::sync($user)->roles([]);
+        });
+    }
+
     private function grantRoles(User $member, Collection $memberships): void
     {
         foreach ($memberships as $membership) {

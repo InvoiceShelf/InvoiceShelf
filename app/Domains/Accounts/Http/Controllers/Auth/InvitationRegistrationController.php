@@ -76,6 +76,7 @@ class InvitationRegistrationController extends Controller
         $user->setSettings(['language' => 'default']);
 
         $this->invitationService->accept($invitation, $user);
+        $this->invitationService->claimForNewAccount($user);
 
         return response()->json([
             'type' => 'Bearer',
