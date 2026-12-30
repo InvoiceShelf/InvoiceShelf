@@ -152,6 +152,8 @@ class MailConfigurationController extends Controller
             'mail_driver' => $driver,
             'from_name' => $mailSettings['from_name'] ?? config('mail.from.name'),
             'from_mail' => $mailSettings['from_mail'] ?? config('mail.from.address'),
+            // What links in emails are built from.
+            'app_url' => config('app.url'),
         ];
 
         // Driver-specific configuration

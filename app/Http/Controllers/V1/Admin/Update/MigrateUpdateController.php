@@ -16,7 +16,7 @@ class MigrateUpdateController extends Controller
      */
     public function __invoke(Request $request)
     {
-        if ((! $request->user()) || (! $request->user()->isOwner())) {
+        if ((! $request->user()) || (! $request->user()->managesInstallation())) {
             return response()->json([
                 'success' => false,
                 'message' => 'You are not allowed to update this app.',

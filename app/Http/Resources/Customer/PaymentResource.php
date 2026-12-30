@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Customer;
 
+use App\Models\Invoice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,7 +36,7 @@ class PaymentResource extends JsonResource
             'customer' => $this->when($this->customer()->exists(), function () {
                 return new CustomerResource($this->customer);
             }),
-            'invoice' => $this->when($this->invoice()->exists(), function () {
+            'invoice' => $this->when($this->invoice()->where('status', '<>', Invoice::STATUS_DRAFT)->exists(), function () {
                 return new InvoiceResource($this->invoice);
             }),
             'payment_method' => $this->when($this->paymentMethod()->exists(), function () {

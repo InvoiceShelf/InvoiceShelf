@@ -14,8 +14,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\PersonalAccessToken;
 use Silber\Bouncer\BouncerFacade;
 use Silber\Bouncer\Database\HasRolesAndAbilities;
 use Spatie\MediaLibrary\HasMedia;
@@ -311,9 +314,7 @@ class User extends Authenticatable implements HasMedia
 
     public function hasCompany($company_id)
     {
-        $companies = $this->companies()->pluck('company_id')->toArray();
-
-        return in_array($company_id, $companies);
+        return $this->companies()->whereKey((int) $company_id)->exists();
     }
 
     /**
@@ -363,6 +364,83 @@ class User extends Authenticatable implements HasMedia
         return false;
     }
 
+    /**
+     * Whether this user runs the installation, not only a company on it.
+     *
+     * Mail, disks, backups, PDF, modules and updates belong to every company at
+     * once, so owning one of them is not enough. It takes the super admin the
+     * setup wizard made, or the owner of every company there is. An install
+     * that never had a super admin is run by the owner of its first company.
+     */
+    public function managesInstallation(): bool
+    {
+        if ($this->role === 'super admin') {
+            return true;
+        }
+
+        if (! Schema::hasColumn('companies', 'owner_id')) {
+            return $this->isOwner();
+        }
+
+        $owners = Company::query()->orderBy('id')->pluck('owner_id');
+
+        if ($owners->isEmpty()) {
+            return false;
+        }
+
+        if ($owners->every(fn ($owner) => (int) $owner === (int) $this->id)) {
+            return true;
+        }
+
+        return (int) $owners->first() === (int) $this->id
+            && ! self::query()->where('role', 'super admin')->exists();
+    }
+
+    /**
+     * Sign the user out everywhere a token is held, except in the client that
+     * is making this request.
+     */
+    public function revokeOtherTokens(): void
+    {
+        // The record at hand may be another copy of the user making the request.
+        $caller = Auth::user();
+        $isCaller = $caller instanceof self && $caller->is($this);
+
+        // A browser session carries a stand-in that is not stored anywhere.
+        $current = $isCaller ? $caller->currentAccessToken() : null;
+
+        $this->tokens()
+            ->when($current instanceof PersonalAccessToken ? $current->getKey() : null, fn ($query, $id) => $query->whereKeyNot($id))
+            ->delete();
+
+        // A "remember me" cookie opens a session without the password.
+        $this->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
+
+        if ($isCaller && $caller !== $this) {
+            $caller->refresh();
+        }
+    }
+
+    /**
+     * Take the user out of one company, with the roles they hold in it.
+     */
+    public function leaveCompany(int $companyId): void
+    {
+        $active = BouncerFacade::scope()->get();
+
+        BouncerFacade::scope()->to($companyId);
+        BouncerFacade::sync($this)->roles([]);
+        BouncerFacade::scope()->to($active);
+
+        $this->companies()->detach($companyId);
+    }
+
+    private function isNeededOutside(int $companyId): bool
+    {
+        return $this->companies()->whereKeyNot($companyId)->exists()
+            || Company::query()->where('owner_id', $this->id)->exists();
+    }
+
     public static function createFromRequest(UserRequest $request)
     {
         $user = self::create($request->getUserPayload());
@@ -387,6 +465,10 @@ class User extends Authenticatable implements HasMedia
     {
         $this->update($request->getUserPayload());
 
+        if ($this->wasChanged('password')) {
+            $this->revokeOtherTokens();
+        }
+
         $companies = collect($request->companies);
 
         // Memberships in companies the caller does not own stay as they are.
@@ -407,6 +489,10 @@ class User extends Authenticatable implements HasMedia
 
     public function checkAccess($data)
     {
+        if (! empty($data->data['installation_only'])) {
+            return $this->managesInstallation();
+        }
+
         if ($this->isOwner()) {
             return true;
         }
@@ -426,10 +512,26 @@ class User extends Authenticatable implements HasMedia
         return false;
     }
 
-    public static function deleteUsers($ids)
+    /**
+     * Delete accounts, or only take them out of the company they are deleted
+     * from when something outside it still needs them: another company they
+     * belong to, a company they own, or the installation they run.
+     */
+    public static function deleteUsers($ids, ?int $companyId = null, ?User $by = null)
     {
         foreach ($ids as $id) {
             $user = self::find($id);
+
+            // As UserPolicy::delete() has it for a single user.
+            if ($by !== null && $user->managesInstallation() && ! $by->managesInstallation()) {
+                continue;
+            }
+
+            if ($companyId !== null && $user->isNeededOutside($companyId)) {
+                $user->leaveCompany($companyId);
+
+                continue;
+            }
 
             if ($user->invoices()->exists()) {
                 $user->invoices()->update(['creator_id' => null]);

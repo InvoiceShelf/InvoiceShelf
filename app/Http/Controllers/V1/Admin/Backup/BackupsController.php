@@ -10,6 +10,7 @@ use App\Rules\Backup\PathToZip;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 use Spatie\Backup\BackupDestination\Backup;
 use Spatie\Backup\BackupDestination\BackupDestination;
 use Spatie\Backup\Helpers\Format;
@@ -76,7 +77,11 @@ class BackupsController extends ApiController
     {
         $this->authorize('manage backups');
 
-        $data = $request->all();
+        $data = $request->validate([
+            // Part of the name of the archive, so only what the form offers.
+            'option' => ['nullable', 'string', Rule::in(['full', 'only-db', 'only-files'])],
+            'file_disk_id' => ['nullable', 'integer'],
+        ]);
         $data['company'] = $request->header('company');
 
         dispatch(new CreateBackupJob($data))->onQueue(config('backup.queue.name'));

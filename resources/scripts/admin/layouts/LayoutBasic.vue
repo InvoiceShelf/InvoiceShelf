@@ -54,6 +54,11 @@ onMounted(() => {
       router.push({ name: 'account.settings' })
     } else if (route.meta.isOwner && !userStore.currentUser.is_owner) {
       router.push({ name: 'account.settings' })
+    } else if (
+      route.meta.managesInstallation &&
+      !userStore.currentUser.manages_installation
+    ) {
+      router.push({ name: 'account.settings' })
     }
 
     if (

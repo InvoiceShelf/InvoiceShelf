@@ -110,6 +110,7 @@ class AppServiceProvider extends ServiceProvider
             ->data('icon', $data['icon'])
             ->data('name', $data['name'])
             ->data('owner_only', $data['owner_only'])
+            ->data('installation_only', $data['installation_only'] ?? false)
             ->data('ability', $data['ability'])
             ->data('model', $data['model'])
             ->data('group', $data['group']);

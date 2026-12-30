@@ -7,6 +7,7 @@ use App\Events\ModuleInstalledEvent;
 use App\Http\Resources\ModuleResource;
 use App\Models\Module as ModelsModule;
 use App\Models\Setting;
+use App\Support\StagedPackage;
 use Artisan;
 use File;
 use GuzzleHttp\Exception\RequestException;
@@ -17,6 +18,23 @@ use ZipArchive;
 class ModuleInstaller
 {
     use SiteApi;
+
+    /**
+     * The name goes into marketplace URLs, file names and console commands.
+     */
+    private static function moduleName(mixed $module): string
+    {
+        abort_unless(is_string($module) && preg_match('/^[A-Za-z0-9_-]{1,100}$/D', $module) === 1, 422, 'This is not a module name.');
+
+        return $module;
+    }
+
+    private static function moduleVersion(mixed $version): string
+    {
+        abort_unless(is_string($version) && preg_match('/^[0-9A-Za-z.\-+]{1,50}$/D', $version) === 1, 422, 'This is not a module version.');
+
+        return $version;
+    }
 
     public static function getModules()
     {
@@ -45,6 +63,7 @@ class ModuleInstaller
 
     public static function getModule($module)
     {
+        $module = self::moduleName($module);
         $data = null;
         if (env('APP_ENV') === 'development') {
             $url = 'api/marketplace/modules/'.$module.'?is_dev=1';
@@ -70,6 +89,8 @@ class ModuleInstaller
 
     public static function upload($request)
     {
+        $module = self::moduleName($request->module);
+
         // Create temp directory
         $temp_dir = storage_path('app/temp-'.md5(mt_rand()));
 
@@ -79,7 +100,7 @@ class ModuleInstaller
 
         $path = $request->file('avatar')->storeAs(
             'temp-'.md5(mt_rand()),
-            $request->module.'.zip',
+            $module.'.zip',
             'local'
         );
 
@@ -88,6 +109,9 @@ class ModuleInstaller
 
     public static function download($module, $version)
     {
+        $module = self::moduleName($module);
+        $version = rawurlencode(self::moduleVersion($version));
+
         $data = null;
         $path = null;
 
@@ -143,6 +167,8 @@ class ModuleInstaller
 
     public static function unzip($module, $zip_file_path)
     {
+        $zip_file_path = StagedPackage::archive($zip_file_path);
+
         if (! file_exists($zip_file_path)) {
             throw new \Exception('Zip file not found');
         }
@@ -169,6 +195,9 @@ class ModuleInstaller
 
     public static function copyFiles($module, $temp_extract_dir)
     {
+        $module = self::moduleName($module);
+        $temp_extract_dir = StagedPackage::directory($temp_extract_dir);
+
         if (! File::isDirectory(base_path('Modules'))) {
             File::makeDirectory(base_path('Modules'));
         }
@@ -188,19 +217,11 @@ class ModuleInstaller
         return true;
     }
 
-    public static function deleteFiles($json)
-    {
-        $files = json_decode($json);
-
-        foreach ($files as $file) {
-            File::delete(base_path($file));
-        }
-
-        return true;
-    }
-
     public static function complete($module, $version)
     {
+        $module = self::moduleName($module);
+        $version = self::moduleVersion($version);
+
         Module::register();
 
         Artisan::call("module:migrate $module --force");

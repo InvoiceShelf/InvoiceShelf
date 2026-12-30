@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\V1\Customer\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use Illuminate\Foundation\Auth\SendsPasswordResetEmails;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -51,6 +52,16 @@ class ForgotPasswordController extends Controller
      */
     protected function sendResetLinkFailedResponse(Request $request, $response)
     {
-        return response('Email could not be sent to this email address.', 403);
+        // The same answer whether or not the address has an account, so the
+        // form cannot be used to find out which addresses do.
+        return $this->sendResetLinkResponse($request, Password::RESET_LINK_SENT);
+    }
+
+    /**
+     * The customer of the company whose portal the form belongs to.
+     */
+    protected function credentials(Request $request)
+    {
+        return $request->only('email') + ['company_id' => Company::idsForPortal($request->route('company'))];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ChecksForUpdate;
 use App\Models\CompanySetting;
 use App\Models\Customer;
 use App\Support\MoneyConversion;
@@ -10,6 +11,8 @@ use Illuminate\Validation\Rule;
 
 class PaymentRequest extends FormRequest
 {
+    use ChecksForUpdate;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -56,7 +59,7 @@ class PaymentRequest extends FormRequest
             ],
         ];
 
-        if ($this->isMethod('PUT')) {
+        if ($this->isUpdate()) {
             $rules['payment_number'] = [
                 'required',
                 Rule::unique('payments')

@@ -62,7 +62,8 @@ class ExchangeRateProvider extends Model
 
     public static function checkActiveCurrencies($request)
     {
-        $query = ExchangeRateProvider::whereJsonContains('currencies', $request->currencies)
+        $query = ExchangeRateProvider::whereCompany()
+            ->whereJsonContains('currencies', $request->currencies)
             ->where('active', true)
             ->get();
 
@@ -71,7 +72,8 @@ class ExchangeRateProvider extends Model
 
     public function checkUpdateActiveCurrencies($request)
     {
-        $query = ExchangeRateProvider::where('active', $request->active)
+        $query = ExchangeRateProvider::whereCompany()
+            ->where('active', $request->active)
             ->where('id', '<>', $this->id)
             ->whereJsonContains('currencies', $request->currencies)
             ->get();

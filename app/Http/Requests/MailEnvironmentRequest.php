@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\SmtpAddress;
 use Illuminate\Foundation\Http\FormRequest;
 
 class MailEnvironmentRequest extends FormRequest
@@ -52,6 +53,7 @@ class MailEnvironmentRequest extends FormRequest
                     'mail_url' => [
                         'nullable',
                         'string',
+                        new SmtpAddress,
                     ],
                     'mail_timeout' => [
                         'nullable',

@@ -1,0 +1,45 @@
+name: Dependency audit
+
+# Fails when a dependency in a lockfile has a published vulnerability: when a
+# lockfile changes. The daily run lives on the default branch and checks this
+# one too.
+on:
+    push:
+        branches-ignore:
+            - 'translations'
+        paths:
+            - '**/composer.lock'
+            - '**/pnpm-lock.yaml'
+            - '.github/workflows/audit.yaml'
+    pull_request:
+        paths:
+            - '**/composer.lock'
+            - '**/pnpm-lock.yaml'
+            - '.github/workflows/audit.yaml'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    audit:
+        name: Lockfiles
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  coverage: none
+                  tools: composer
+
+            - uses: pnpm/action-setup@v6
+              with:
+                  package_json_file: package.json
+
+            - name: PHP packages
+              run: composer audit --locked
+
+            - name: JavaScript packages
+              if: always()
+              run: pnpm audit

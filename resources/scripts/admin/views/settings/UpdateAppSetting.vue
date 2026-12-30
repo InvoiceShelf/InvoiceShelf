@@ -129,7 +129,7 @@ docker compose up --force-recreate --build -d</pre>
           "
           style="white-space: pre-wrap; max-width: 480px"
           v-if="description"
-          v-html="description"
+          v-html="sanitizeHtml(description)"
         ></div>
 
         <div
@@ -144,7 +144,7 @@ docker compose up --force-recreate --build -d</pre>
           "
           style="white-space: pre-wrap; max-width: 480px"
           v-if="changelog"
-          v-html="changelog"
+          v-html="sanitizeHtml(changelog)"
         ></div>
 
         <label class="text-sm not-italic font-medium input-label">
@@ -240,6 +240,7 @@ docker compose up --force-recreate --build -d</pre>
 </template>
 
 <script setup>
+import sanitizeHtml from '@/scripts/helpers/sanitize-html'
 import { useNotificationStore } from '@/scripts/stores/notification'
 import http from '@/scripts/http'
 import LoadingIcon from '@/scripts/components/icons/LoadingIcon.vue'

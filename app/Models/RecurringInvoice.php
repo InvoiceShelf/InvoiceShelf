@@ -7,6 +7,7 @@ use App\Services\SerialNumberFormatter;
 use App\Support\DocumentTotals;
 use App\Support\MoneyConversion;
 use App\Support\PublicToken;
+use App\Support\RequestRows;
 use App\Support\SafeOrderBy;
 use App\Traits\HasCustomFieldsTrait;
 use Carbon\Carbon;
@@ -258,7 +259,7 @@ class RecurringInvoice extends Model
             foreach (['price', 'discount_val', 'tax', 'total'] as $field) {
                 $invoiceItem['base_'.$field] = MoneyConversion::toBaseMinor($invoiceItem[$field] ?? 0, $recurringInvoice->exchange_rate);
             }
-            $item = $recurringInvoice->items()->create($invoiceItem);
+            $item = $recurringInvoice->items()->create(RequestRows::item($invoiceItem));
             if (array_key_exists('taxes', $invoiceItem) && $invoiceItem['taxes']) {
                 foreach ($invoiceItem['taxes'] as $tax) {
                     $tax['company_id'] = $recurringInvoice->company_id;
@@ -266,7 +267,7 @@ class RecurringInvoice extends Model
                     $tax['currency_id'] = $recurringInvoice->currency_id;
                     $tax['base_amount'] = MoneyConversion::toBaseMinor($tax['amount'], $recurringInvoice->exchange_rate);
                     if (gettype($tax['amount']) !== 'NULL') {
-                        $item->taxes()->create($tax);
+                        $item->taxes()->create(RequestRows::tax($tax));
                     }
                 }
             }
@@ -282,7 +283,7 @@ class RecurringInvoice extends Model
             $tax['base_amount'] = MoneyConversion::toBaseMinor($tax['amount'], $recurringInvoice->exchange_rate);
 
             if (gettype($tax['amount']) !== 'NULL') {
-                $recurringInvoice->taxes()->create($tax);
+                $recurringInvoice->taxes()->create(RequestRows::tax($tax));
             }
         }
     }

@@ -10,6 +10,7 @@ use App\Models\Invoice;
 use App\Services\SerialNumberFormatter;
 use App\Support\MoneyConversion;
 use App\Support\PublicToken;
+use App\Support\RequestRows;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -105,7 +106,7 @@ class ConvertEstimateController extends Controller
             $invoiceItem['base_tax'] = MoneyConversion::toBaseMinor($invoiceItem['tax'], $exchange_rate);
             $invoiceItem['base_total'] = MoneyConversion::toBaseMinor($invoiceItem['total'], $exchange_rate);
 
-            $item = $invoice->items()->create($invoiceItem);
+            $item = $invoice->items()->create(RequestRows::item($invoiceItem));
 
             if (array_key_exists('taxes', $invoiceItem) && $invoiceItem['taxes']) {
                 foreach ($invoiceItem['taxes'] as $tax) {
@@ -114,7 +115,7 @@ class ConvertEstimateController extends Controller
                     $tax['base_amount'] = MoneyConversion::toBaseMinor($tax['amount'], $exchange_rate);
 
                     if ($tax['amount']) {
-                        $item->taxes()->create($tax);
+                        $item->taxes()->create(RequestRows::tax($tax));
                     }
                 }
             }
@@ -126,9 +127,8 @@ class ConvertEstimateController extends Controller
                 $tax['exchange_rate'] = $exchange_rate;
                 $tax['base_amount'] = MoneyConversion::toBaseMinor($tax['amount'], $exchange_rate);
                 $tax['currency_id'] = $estimate->currency_id;
-                unset($tax['estimate_id']);
 
-                $invoice->taxes()->create($tax);
+                $invoice->taxes()->create(RequestRows::tax($tax));
             }
         }
 

@@ -10,6 +10,7 @@ use App\Space\PdfTemplateUtils;
 use App\Support\DocumentTotals;
 use App\Support\MoneyConversion;
 use App\Support\PublicToken;
+use App\Support\RequestRows;
 use App\Support\SafeOrderBy;
 use App\Traits\GeneratesPdfTrait;
 use App\Traits\HasCustomFieldsTrait;
@@ -516,11 +517,7 @@ class Invoice extends Model implements HasMedia
             $invoiceItem['base_tax'] = MoneyConversion::toBaseMinor($invoiceItem['tax'], $exchange_rate);
             $invoiceItem['base_total'] = MoneyConversion::toBaseMinor($invoiceItem['total'], $exchange_rate);
 
-            if (array_key_exists('recurring_invoice_id', $invoiceItem)) {
-                unset($invoiceItem['recurring_invoice_id']);
-            }
-
-            $item = $invoice->items()->create($invoiceItem);
+            $item = $invoice->items()->create(RequestRows::item($invoiceItem));
 
             if (array_key_exists('taxes', $invoiceItem) && $invoiceItem['taxes']) {
                 foreach ($invoiceItem['taxes'] as $tax) {
@@ -530,11 +527,7 @@ class Invoice extends Model implements HasMedia
                     $tax['currency_id'] = $invoice->currency_id;
 
                     if (gettype($tax['amount']) !== 'NULL') {
-                        if (array_key_exists('recurring_invoice_id', $invoiceItem)) {
-                            unset($invoiceItem['recurring_invoice_id']);
-                        }
-
-                        $item->taxes()->create($tax);
+                        $item->taxes()->create(RequestRows::tax($tax));
                     }
                 }
             }
@@ -557,11 +550,7 @@ class Invoice extends Model implements HasMedia
             $tax['currency_id'] = $invoice->currency_id;
 
             if (gettype($tax['amount']) !== 'NULL') {
-                if (array_key_exists('recurring_invoice_id', $tax)) {
-                    unset($tax['recurring_invoice_id']);
-                }
-
-                $invoice->taxes()->create($tax);
+                $invoice->taxes()->create(RequestRows::tax($tax));
             }
         }
     }

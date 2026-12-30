@@ -10,6 +10,7 @@ use App\Http\Requests\ProfileRequest;
 use App\Http\Resources\CompanyResource;
 use App\Http\Resources\UserResource;
 use App\Models\Company;
+use App\Support\RequestRows;
 use App\Support\SafeFileName;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,6 +39,10 @@ class CompanyController extends Controller
 
         $user->update($request->validated());
 
+        if ($user->wasChanged('password')) {
+            $user->revokeOtherTokens();
+        }
+
         return new UserResource($user);
     }
 
@@ -54,7 +59,7 @@ class CompanyController extends Controller
 
         $company->update($request->getCompanyPayload());
 
-        $company->address()->updateOrCreate(['company_id' => $company->id], $request->address);
+        $company->address()->updateOrCreate(['company_id' => $company->id], RequestRows::address($request->address));
 
         return new CompanyResource($company);
     }

@@ -8,6 +8,36 @@ use Illuminate\Contracts\Validation\ValidationRule;
 class SafeRemoteUrl implements ValidationRule
 {
     /**
+     * Addresses that are not a server on the public internet. The last IPv6
+     * ones wrap an IPv4 address, which a gateway would unwrap again.
+     */
+    private const BLOCKED_RANGES = [
+        '0.0.0.0/8',
+        '10.0.0.0/8',
+        '100.64.0.0/10',
+        '127.0.0.0/8',
+        '169.254.0.0/16',
+        '172.16.0.0/12',
+        '192.0.0.0/24',
+        '192.0.2.0/24',
+        '192.168.0.0/16',
+        '198.18.0.0/15',
+        '198.51.100.0/24',
+        '203.0.113.0/24',
+        '224.0.0.0/4',
+        '240.0.0.0/4',
+        'fc00::/7',
+        'fe80::/10',
+        'fec0::/10',
+        'ff00::/8',
+        '2001:db8::/32',
+        '::/96',
+        '64:ff9b::/96',
+        '64:ff9b:1::/48',
+        '2002::/16',
+    ];
+
+    /**
      * Run the validation rule.
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
@@ -87,36 +117,38 @@ class SafeRemoteUrl implements ValidationRule
 
     protected static function isPublicIp(string $ip): bool
     {
-        if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+        $binary = @inet_pton($ip);
+
+        if ($binary === false) {
             return false;
         }
 
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-            $long = ip2long($ip);
-            $blockedRanges = [
-                ['127.0.0.0', '127.255.255.255'],   // loopback
-                ['169.254.0.0', '169.254.255.255'], // link-local + cloud metadata
-                ['100.64.0.0', '100.127.255.255'],  // CGNAT
-                ['0.0.0.0', '0.255.255.255'],        // "this" network
-            ];
-
-            foreach ($blockedRanges as [$start, $end]) {
-                if ($long >= ip2long($start) && $long <= ip2long($end)) {
-                    return false;
-                }
-            }
+        // An IPv4 address written as IPv6 is judged as the address it is.
+        if (strlen($binary) === 16 && str_starts_with($binary, str_repeat("\x00", 10)."\xff\xff")) {
+            $binary = substr($binary, 12);
         }
 
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
-            $lower = strtolower($ip);
-            if ($lower === '::1'
-                || str_starts_with($lower, 'fe80')
-                || str_starts_with($lower, 'fc')
-                || str_starts_with($lower, 'fd')) {
+        foreach (self::BLOCKED_RANGES as $range) {
+            [$subnet, $bits] = explode('/', $range);
+
+            if (self::inRange($binary, inet_pton($subnet), (int) $bits)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    private static function inRange(string $address, string $subnet, int $bits): bool
+    {
+        if (strlen($address) !== strlen($subnet)) {
+            return false;
+        }
+
+        $bytes = intdiv($bits, 8);
+        $mask = 0xFF << (8 - $bits % 8) & 0xFF;
+
+        return strncmp($address, $subnet, $bytes) === 0
+            && ($mask === 0 || (ord($address[$bytes]) & $mask) === (ord($subnet[$bytes]) & $mask));
     }
 }

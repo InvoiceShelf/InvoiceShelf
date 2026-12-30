@@ -9,6 +9,7 @@ use App\Rules\BelongsToCompany;
 use App\Support\DocumentTotals;
 use App\Support\MoneyConversion;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class RecurringInvoiceRequest extends FormRequest
 {
@@ -64,6 +65,7 @@ class RecurringInvoiceRequest extends FormRequest
             ],
             'status' => [
                 'required',
+                Rule::in([RecurringInvoice::ACTIVE, RecurringInvoice::ON_HOLD, RecurringInvoice::COMPLETED]),
             ],
             'exchange_rate' => [
                 'nullable',
@@ -137,7 +139,24 @@ class RecurringInvoiceRequest extends FormRequest
             $discount_per_item
         );
 
-        return collect($this->except('items', 'taxes'))
+        return collect($this->only([
+            'starts_at',
+            'send_automatically',
+            'customer_id',
+            'status',
+            'frequency',
+            'limit_by',
+            'limit_count',
+            'limit_date',
+            'template_name',
+            'notes',
+            'discount',
+            'discount_type',
+            'discount_val',
+            'tax_included',
+            'sales_tax_type',
+            'sales_tax_address_type',
+        ]))
             ->merge([
                 'creator_id' => $this->user()->id,
                 'company_id' => $this->header('company'),

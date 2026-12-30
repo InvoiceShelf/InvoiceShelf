@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\V1\Installation;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\RequireInstallationToken;
 use App\Models\Setting;
 use App\Space\InstallUtils;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 
 class OnboardingWizardController extends Controller
 {
@@ -41,6 +43,10 @@ class OnboardingWizardController extends Controller
         }
 
         Setting::setSetting('profile_complete', $request->profile_complete);
+
+        if ($request->profile_complete === 'COMPLETED') {
+            File::delete(storage_path(RequireInstallationToken::TOKEN_PATH));
+        }
 
         return response()->json([
             'profile_complete' => Setting::getSetting('profile_complete'),

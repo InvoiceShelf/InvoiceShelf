@@ -10,6 +10,7 @@ use App\Space\PdfTemplateUtils;
 use App\Support\DocumentTotals;
 use App\Support\MoneyConversion;
 use App\Support\PublicToken;
+use App\Support\RequestRows;
 use App\Support\SafeOrderBy;
 use App\Traits\GeneratesPdfTrait;
 use App\Traits\HasCustomFieldsTrait;
@@ -326,7 +327,7 @@ class Estimate extends Model implements HasMedia
             $estimateItem['base_tax'] = MoneyConversion::toBaseMinor($estimateItem['tax'] ?? 0, $exchange_rate);
             $estimateItem['base_total'] = MoneyConversion::toBaseMinor($estimateItem['total'], $exchange_rate);
 
-            $item = $estimate->items()->create($estimateItem);
+            $item = $estimate->items()->create(RequestRows::item($estimateItem));
 
             if (array_key_exists('taxes', $estimateItem) && $estimateItem['taxes']) {
                 foreach ($estimateItem['taxes'] as $tax) {
@@ -335,7 +336,7 @@ class Estimate extends Model implements HasMedia
                         $tax['exchange_rate'] = $exchange_rate;
                         $tax['currency_id'] = $estimate->currency_id;
                         $tax['base_amount'] = MoneyConversion::toBaseMinor($tax['amount'], $exchange_rate);
-                        $item->taxes()->create($tax);
+                        $item->taxes()->create(RequestRows::tax($tax));
                     }
                 }
             }
@@ -357,7 +358,7 @@ class Estimate extends Model implements HasMedia
                 $tax['base_amount'] = MoneyConversion::toBaseMinor($tax['amount'], $exchange_rate);
                 $tax['currency_id'] = $estimate->currency_id;
 
-                $estimate->taxes()->create($tax);
+                $estimate->taxes()->create(RequestRows::tax($tax));
             }
         }
     }

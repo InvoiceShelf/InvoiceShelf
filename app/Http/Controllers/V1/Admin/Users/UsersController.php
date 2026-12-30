@@ -94,11 +94,12 @@ class UsersController extends Controller
             // from one company cannot delete accounts belonging to another.
             $ids = User::whereCompany()
                 ->whereIn('id', $request->users)
+                ->where('id', '<>', $request->user()->id)
                 ->pluck('id')
                 ->toArray();
 
             if ($ids) {
-                User::deleteUsers($ids);
+                User::deleteUsers($ids, (int) $request->header('company'), $request->user());
             }
         }
 

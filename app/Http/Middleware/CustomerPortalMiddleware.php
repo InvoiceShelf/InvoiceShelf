@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Company;
+use App\Support\CustomerSession;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,12 +20,25 @@ class CustomerPortalMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $user = Auth::guard('customer')->user();
+        $user = CustomerSession::customer();
 
-        if (! $user->enable_portal) {
+        if ($user === null || ! $user->enable_portal) {
             Auth::guard('customer')->logout();
 
             return response('Unauthorized.', 401);
+        }
+
+        // The address names a company, and everything below it answers for
+        // that company: it has to be the customer's own.
+        $company = $request->route('company');
+
+        if ($company !== null) {
+            $slug = $company instanceof Company ? $company->slug : $company;
+
+            // The database may match a name in any case, so this does as well.
+            abort_unless($user->company !== null && strcasecmp((string) $slug, $user->company->slug) === 0, 404);
+
+            $request->route()->setParameter('company', $user->company);
         }
 
         return $next($request);

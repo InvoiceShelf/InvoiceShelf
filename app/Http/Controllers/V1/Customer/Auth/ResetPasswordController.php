@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\V1\Customer\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\Auth\CanResetPassword;
@@ -77,6 +78,12 @@ class ResetPasswordController extends Controller
      * @param  string  $response
      * @return RedirectResponse|JsonResponse
      */
+    protected function credentials(Request $request)
+    {
+        return $request->only('email', 'password', 'password_confirmation', 'token')
+            + ['company_id' => Company::idsForPortal($request->route('company'))];
+    }
+
     protected function sendResetFailedResponse(Request $request, $response)
     {
         return response('Failed, Invalid Token.', 403);

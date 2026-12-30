@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\CustomerLoginRequest;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Support\CustomerSession;
 use Hash;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -37,6 +38,7 @@ class LoginController extends Controller
         }
 
         Auth::guard('customer')->login($user);
+        CustomerSession::remember($user);
 
         return response()->json([
             'success' => true,

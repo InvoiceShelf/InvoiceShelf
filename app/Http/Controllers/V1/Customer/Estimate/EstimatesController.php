@@ -57,6 +57,7 @@ class EstimatesController extends Controller
         $estimate = $company->estimates()
             ->whereCustomer(Auth::guard('customer')->id())
             ->where('id', $id)
+            ->where('status', '<>', 'DRAFT')
             ->first();
 
         if (! $estimate) {

@@ -23,7 +23,15 @@ class InvoicesController extends Controller
 
         $invoices = Invoice::with(['items', 'customer', 'creator', 'taxes'])
             ->where('status', '<>', 'DRAFT')
-            ->applyFilters($request->all())
+            ->applyFilters($request->only([
+                'status',
+                'paid_status',
+                'invoice_number',
+                'from_date',
+                'to_date',
+                'orderByField',
+                'orderBy',
+            ]))
             ->whereCustomer(Auth::guard('customer')->id())
             ->latest()
             ->paginateData($limit);
@@ -39,6 +47,7 @@ class InvoicesController extends Controller
         $invoice = $company->invoices()
             ->whereCustomer(Auth::guard('customer')->id())
             ->where('id', $id)
+            ->where('status', '<>', 'DRAFT')
             ->first();
 
         if (! $invoice) {

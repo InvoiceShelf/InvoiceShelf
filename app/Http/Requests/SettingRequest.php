@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Support\ReservedSettings;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SettingRequest extends FormRequest
@@ -22,6 +24,14 @@ class SettingRequest extends FormRequest
         return [
             'settings' => [
                 'required',
+                'array',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    foreach (array_keys((array) $value) as $key) {
+                        if (ReservedSettings::includes((string) $key)) {
+                            $fail("The {$key} setting cannot be changed here.");
+                        }
+                    }
+                },
             ],
         ];
     }

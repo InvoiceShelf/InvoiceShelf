@@ -171,7 +171,7 @@
         <!-- Module Description  -->
         <div
           class="prose prose-sm max-w-none text-gray-500 text-sm my-10"
-          v-html="moduleData.long_description"
+          v-html="sanitizeHtml(moduleData.long_description)"
         />
 
         <!-- Module Pricing -->
@@ -335,7 +335,7 @@
           <div class="mt-4 prose prose-sm max-w-none text-gray-500">
             <div
               class="prose prose-sm max-w-none text-gray-500 text-sm"
-              v-html="moduleData.highlights"
+              v-html="sanitizeHtml(moduleData.highlights)"
             />
           </div>
         </div>
@@ -576,7 +576,7 @@
 
                     <div
                       class="mt-4 prose prose-sm max-w-none text-gray-500"
-                      v-html="review.feedback"
+                      v-html="sanitizeHtml(review.feedback)"
                     />
                   </div>
                 </div>
@@ -608,7 +608,7 @@
 
               <div
                 class="prose prose-sm max-w-none text-gray-500"
-                v-html="moduleData.license"
+                v-html="sanitizeHtml(moduleData.license)"
               />
             </TabPanel>
           </TabPanels>
@@ -658,6 +658,7 @@
 </template>
 
 <script setup>
+import sanitizeHtml from '@/scripts/helpers/sanitize-html'
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from '@headlessui/vue'
 import {
   RadioGroup,

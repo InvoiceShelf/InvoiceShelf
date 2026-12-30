@@ -81,35 +81,23 @@ class EnvironmentManager
     }
 
     /**
-     * Encodes value for .env
-     *
-     * @return mixed|string
+     * Encodes a value for .env, so that reading the file gives it back as it
+     * was. Line breaks are dropped: a value must never add a line of its own.
      */
-    private function encode($str)
+    private function encode($str): string
     {
-        // Convert to string if not already
-        $str = (string) $str;
+        $str = str_replace(["\r", "\n", "\0"], '', (string) $str);
 
         // If the value is already properly quoted, return as is
-        if (strlen($str) >= 2 && $str[0] === '"' && $str[strlen($str) - 1] === '"') {
+        if (preg_match('/^"(?:[^"\\\\]|\\\\.)*"$/D', $str)) {
             return $str;
         }
 
-        // Check if the value contains characters that need quoting
-        // Using a character class regex to properly match special characters
-        $specialChars = '\^\'£$%&*()}{@#~?><,|=\-_+¬!';
-        $needsQuoting = (
-            strpos($str, ' ') !== false ||
-            preg_match('/['.preg_quote($specialChars, '/').']/', $str)
-        );
-
-        if ($needsQuoting) {
-            // Escape any existing double quotes in the string
-            $str = str_replace('"', '\\"', $str);
-            $str = '"'.$str.'"';
+        if (preg_match('/^[A-Za-z0-9.:\/]*$/D', $str)) {
+            return $str;
         }
 
-        return $str;
+        return '"'.addcslashes($str, '"\\$').'"';
     }
 
     /**

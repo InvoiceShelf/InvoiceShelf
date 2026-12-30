@@ -105,6 +105,7 @@ use App\Http\Controllers\V1\Installation\AppDomainController;
 use App\Http\Controllers\V1\Installation\DatabaseConfigurationController;
 use App\Http\Controllers\V1\Installation\FilePermissionsController;
 use App\Http\Controllers\V1\Installation\FinishController;
+use App\Http\Controllers\V1\Installation\InstallationTokenController;
 use App\Http\Controllers\V1\Installation\LanguagesController;
 use App\Http\Controllers\V1\Installation\LoginController;
 use App\Http\Controllers\V1\Installation\OnboardingWizardController;
@@ -145,15 +146,15 @@ Route::prefix('/v1')->group(function () {
     // ----------------------------------
 
     Route::prefix('auth')->group(function () {
-        Route::post('login', [AuthController::class, 'login']);
+        Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
 
         Route::post('logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 
         // Send reset password mail
-        Route::post('password/email', [ForgotPasswordController::class, 'sendResetLinkEmail'])->middleware('throttle:10,2');
+        Route::post('password/email', [ForgotPasswordController::class, 'sendResetLinkEmail'])->middleware('throttle:10,2,forgot');
 
         // handle reset password form process
-        Route::post('reset/password', [ResetPasswordController::class, 'reset']);
+        Route::post('reset/password', [ResetPasswordController::class, 'reset'])->middleware('throttle:10,2,reset');
     });
 
     // Countries
@@ -172,6 +173,9 @@ Route::prefix('/v1')->group(function () {
         Route::post('/wizard-language', [OnboardingWizardController::class, 'saveLanguage'])->middleware('installation-token');
 
         Route::get('/languages', [LanguagesController::class, 'languages']);
+
+        // Answers whether the token is right, before the wizard walks on with it.
+        Route::post('/token', InstallationTokenController::class)->middleware('installation-token');
 
         Route::get('/requirements', [RequirementsController::class, 'requirements']);
 
@@ -502,10 +506,10 @@ Route::prefix('/v1')->group(function () {
         Route::prefix('auth')->group(function () {
 
             // Send reset password mail
-            Route::post('password/email', [AuthForgotPasswordController::class, 'sendResetLinkEmail']);
+            Route::post('password/email', [AuthForgotPasswordController::class, 'sendResetLinkEmail'])->middleware('throttle:10,2,portal-forgot');
 
             // handle reset password form process
-            Route::post('reset/password', [AuthResetPasswordController::class, 'reset'])->name('customer.password.reset');
+            Route::post('reset/password', [AuthResetPasswordController::class, 'reset'])->middleware('throttle:10,2,portal-reset')->name('customer.password.reset');
         });
 
         // Invoices, Estimates, Payments and Expenses endpoints
