@@ -36,8 +36,9 @@ jobs:
       - name: Apply tests ${{ matrix.php-version }} (parallel)
         run: php artisan test --parallel --exclude-group=serial-only
 
-      - name: Apply module, architecture and isolated tests ${{ matrix.php-version }} (serial)
+      - name: Apply module, architecture, installer and isolated tests ${{ matrix.php-version }} (serial)
         run: |
           php artisan test --group=modules
           php artisan test --group=architecture
+          php artisan test --group=installer
           php artisan test --group=isolated

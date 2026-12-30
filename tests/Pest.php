@@ -27,6 +27,16 @@ uses()->group('modules', 'serial-only')->in(
     'Feature/Marketplace',
 );
 
+// The installer writes one token file and one .env for the whole checkout, so
+// two workers would overwrite each other's.
+uses()->group('installer', 'serial-only')->in(
+    'Feature/PilotSpec/InstallationDatabaseConfigTest.php',
+    'Feature/PilotSpec/InstallationWizardTest.php',
+    'Feature/PilotSpec/SetDomainTest.php',
+    'Feature/Setup/InstallationTokenTest.php',
+    'Feature/Setup/InstallWizardTokenTest.php',
+);
+
 // Architecture assertions parse broad namespace graphs and retain that graph
 // for the life of a worker. Run them in the serial phase so an ordinary feature
 // test is not handed the parser's memory footprint in the same 128 MB process.
