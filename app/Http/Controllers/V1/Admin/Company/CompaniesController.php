@@ -8,6 +8,7 @@ use App\Http\Requests\CompaniesRequest;
 use App\Http\Resources\CompanyResource;
 use App\Models\Company;
 use App\Models\User;
+use App\Support\RequestRows;
 use Illuminate\Http\Request;
 use Silber\Bouncer\BouncerFacade;
 
@@ -27,7 +28,7 @@ class CompaniesController extends Controller
         $user->assign('super admin');
 
         if ($request->address) {
-            $company->address()->create($request->address);
+            $company->address()->create(RequestRows::address($request->address));
         }
 
         return new CompanyResource($company);
@@ -68,7 +69,16 @@ class CompaniesController extends Controller
             ]);
         }
 
+        $former = $company->owner;
         $company->update(['owner_id' => $user->id]);
+
+        // Whoever now owns every company runs the installation, and the person
+        // who handed over the last of them does not any more.
+        if ($former?->role === 'super admin' && ! $former->is($user) && Company::query()->where('owner_id', '<>', $user->id)->doesntExist()) {
+            $former->forceFill(['role' => 'user'])->save();
+        }
+
+        BouncerFacade::scope()->to($company->id);
         BouncerFacade::sync($user)->roles(['super admin']);
 
         return response()->json([

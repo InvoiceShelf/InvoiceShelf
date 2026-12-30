@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Company;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class CompaniesRequest extends FormRequest
@@ -70,7 +70,7 @@ class CompaniesRequest extends FormRequest
             ])
             ->merge([
                 'owner_id' => $this->user()->id,
-                'slug' => Str::slug($this->name),
+                'slug' => Company::freeSlug((string) $this->name),
             ])
             ->toArray();
     }

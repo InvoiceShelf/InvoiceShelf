@@ -6,6 +6,12 @@ use Illuminate\Support\Facades\Validator;
 test('rejects internal, private and reserved hosts', function (string $url) {
     expect(SafeRemoteUrl::isSafe($url))->toBeFalse();
 })->with([
+    'http://[::ffff:127.0.0.1]/',
+    'http://[64:ff9b::7f00:1]/',
+    'http://[2002:7f00:1::]/',
+    'http://[fec0::1]/',
+    'http://192.0.2.1/',
+    'http://224.0.0.1/',
     'http://127.0.0.1',
     'http://169.254.169.254',   // cloud metadata
     'http://10.0.0.5',

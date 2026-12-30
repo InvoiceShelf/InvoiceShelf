@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Estimate;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 
 class ChangeEstimateStatusController extends Controller
 {
@@ -18,7 +19,16 @@ class ChangeEstimateStatusController extends Controller
     {
         $this->authorize('send estimate', $estimate);
 
-        $estimate->update($request->only('status'));
+        $estimate->update($request->validate([
+            'status' => ['required', Rule::in([
+                Estimate::STATUS_DRAFT,
+                Estimate::STATUS_SENT,
+                Estimate::STATUS_VIEWED,
+                Estimate::STATUS_EXPIRED,
+                Estimate::STATUS_ACCEPTED,
+                Estimate::STATUS_REJECTED,
+            ])],
+        ]));
 
         return response()->json([
             'success' => true,

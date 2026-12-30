@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ChecksForUpdate;
 use App\Models\CompanySetting;
 use App\Models\Customer;
 use App\Models\Estimate;
@@ -13,6 +14,8 @@ use Illuminate\Validation\Rule;
 
 class EstimatesRequest extends FormRequest
 {
+    use ChecksForUpdate;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -109,7 +112,7 @@ class EstimatesRequest extends FormRequest
             }
         }
 
-        if ($this->isMethod('PUT')) {
+        if ($this->isUpdate()) {
             $rules['estimate_number'] = [
                 'required',
                 Rule::unique('estimates')
@@ -141,7 +144,21 @@ class EstimatesRequest extends FormRequest
             $discount_per_item
         );
 
-        return collect($this->except('items', 'taxes'))
+        return collect($this->only([
+            'estimate_date',
+            'expiry_date',
+            'estimate_number',
+            'reference_number',
+            'customer_id',
+            'template_name',
+            'notes',
+            'discount',
+            'discount_type',
+            'discount_val',
+            'tax_included',
+            'sales_tax_type',
+            'sales_tax_address_type',
+        ]))
             ->merge([
                 'creator_id' => $this->user()->id ?? null,
                 'status' => $this->has('estimateSend') ? Estimate::STATUS_SENT : Estimate::STATUS_DRAFT,

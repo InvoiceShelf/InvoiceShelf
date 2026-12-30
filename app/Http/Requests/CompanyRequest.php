@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Company;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -31,8 +32,16 @@ class CompanyRequest extends FormRequest
             'tax_id' => [
                 'nullable',
             ],
+            // The slug is the address of the customer portal, so two companies
+            // cannot share one. One that already does may still be saved.
             'slug' => [
                 'nullable',
+                'string',
+                'max:255',
+                Rule::when(
+                    $this->slug !== Company::query()->whereKey($this->header('company'))->value('slug'),
+                    ['alpha_dash', Rule::unique('companies', 'slug')->ignore($this->header('company'), 'id')],
+                ),
             ],
             'address.country_id' => [
                 'required',

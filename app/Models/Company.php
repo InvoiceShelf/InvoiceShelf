@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 use Silber\Bouncer\BouncerFacade;
 use Silber\Bouncer\Database\Role;
 use Spatie\MediaLibrary\HasMedia;
@@ -267,6 +268,32 @@ class Company extends Model implements HasMedia
         $this->setupDefaultSettings();
 
         return true;
+    }
+
+    /**
+     * The companies the customer portal address of a request stands for.
+     *
+     * @return array<int, int>
+     */
+    public static function idsForPortal(mixed $company): array
+    {
+        return $company instanceof self
+            ? [$company->id]
+            : self::query()->where('slug', (string) $company)->pluck('id')->all();
+    }
+
+    /**
+     * A portal address made from the name that no other company answers to.
+     */
+    public static function freeSlug(string $name): string
+    {
+        $slug = $base = Str::slug($name);
+
+        for ($suffix = 2; self::query()->where('slug', $slug)->exists(); $suffix++) {
+            $slug = $base.'-'.$suffix;
+        }
+
+        return $slug;
     }
 
     public function deleteCompany($user)

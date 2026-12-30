@@ -308,31 +308,31 @@ export default [
           {
             path: 'mail-configuration',
             name: 'mailconfig',
-            meta: { isOwner: true },
+            meta: { managesInstallation: true },
             component: MailConfig,
           },
           {
             path: 'file-disk',
             name: 'file-disk',
-            meta: { isOwner: true },
+            meta: { managesInstallation: true },
             component: FileDisk,
           },
           {
             path: 'backup',
             name: 'backup',
-            meta: { isOwner: true },
+            meta: { managesInstallation: true },
             component: Backup,
           },
           {
             path: 'update-app',
             name: 'updateapp',
-            meta: { isOwner: true },
+            meta: { managesInstallation: true },
             component: UpdateApp,
           },
           {
             path: 'pdf-generation',
             name: 'pdf.generation',
-            meta: { isOwner: true },
+            meta: { managesInstallation: true },
             component: PDFGenerationSettings,
           },
         ],
@@ -478,14 +478,14 @@ export default [
       {
         path: 'modules',
         name: 'modules.index',
-        meta: { isOwner: true },
+        meta: { managesInstallation: true },
         component: ModuleIndex,
       },
 
       {
         path: 'modules/:slug',
         name: 'modules.view',
-        meta: { isOwner: true },
+        meta: { managesInstallation: true },
         component: ModuleView,
       },
 

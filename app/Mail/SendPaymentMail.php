@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\EmailLog;
 use App\Models\Payment;
+use App\Support\AppUrl;
 use App\Support\PublicToken;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -47,7 +48,7 @@ class SendPaymentMail extends Mailable
         $log->token = PublicToken::make();
         $log->save();
 
-        $this->data['url'] = route('payment', ['email_log' => $log->token]);
+        $this->data['url'] = AppUrl::route('payment', ['email_log' => $log->token]);
 
         $mailContent = $this->from($this->data['from'], config('mail.from.name'))
             ->subject($this->data['subject'])

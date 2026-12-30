@@ -40,16 +40,18 @@ class CreateBackupJob implements ShouldQueue
             $backupJob->disableSignals();
         }
 
-        if ($this->data['option'] === 'only-db') {
+        $option = $this->data['option'] ?? null;
+
+        if ($option === 'only-db') {
             $backupJob->dontBackupFilesystem();
         }
 
-        if ($this->data['option'] === 'only-files') {
+        if ($option === 'only-files') {
             $backupJob->dontBackupDatabases();
         }
 
-        if (! empty($this->data['option'])) {
-            $prefix = str_replace('_', '-', $this->data['option']).'-';
+        if (! empty($option)) {
+            $prefix = str_replace('_', '-', $option).'-';
 
             $backupJob->setFilename($prefix.date('Y-m-d-H-i-s').'.zip');
         }

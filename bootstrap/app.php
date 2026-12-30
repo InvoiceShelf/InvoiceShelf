@@ -15,6 +15,7 @@ use App\Http\Middleware\PreventRequestForgery;
 use App\Http\Middleware\RedirectIfAuthenticated;
 use App\Http\Middleware\RedirectIfInstalled;
 use App\Http\Middleware\RedirectIfUnauthorized;
+use App\Http\Middleware\RequireInstallationToken;
 use App\Http\Middleware\ScopeBouncer;
 use App\Http\Middleware\TrimStrings;
 use App\Http\Middleware\TrustProxies;
@@ -28,6 +29,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Laravel\Sanctum\Http\Middleware\AuthenticateSession as AuthenticateStaffSession;
 use Lavary\Menu\ServiceProvider;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -58,6 +60,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web([
             EncryptCookies::class,
             PreventRequestForgery::class,
+            // Ends a session opened with a password that has been changed since;
+            // the API group gets this from Sanctum.
+            AuthenticateStaffSession::class,
         ]);
 
         $middleware->statefulApi();
@@ -79,6 +84,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'customer-portal' => CustomerPortalMiddleware::class,
             'guest' => RedirectIfAuthenticated::class,
             'install' => InstallationMiddleware::class,
+            'installation-token' => RequireInstallationToken::class,
             'not-containerized' => EnsureNotContainerized::class,
             'pdf-auth' => PdfMiddleware::class,
             'redirect-if-installed' => RedirectIfInstalled::class,

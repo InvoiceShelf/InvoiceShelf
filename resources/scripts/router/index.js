@@ -31,6 +31,10 @@ router.beforeEach((to) => {
     if (!userStore.currentUser.is_owner) {
       return { name: 'dashboard' }
     }
+  } else if (to.meta.managesInstallation && isAppLoaded) {
+    if (!userStore.currentUser.manages_installation) {
+      return { name: 'dashboard' }
+    }
   }
 })
 

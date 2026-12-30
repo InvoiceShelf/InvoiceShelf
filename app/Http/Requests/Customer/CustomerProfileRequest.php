@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Customer;
 
 use App\Models\Address;
+use App\Support\RequestRows;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -28,12 +29,13 @@ class CustomerProfileRequest extends FormRequest
             ],
             'password' => [
                 'nullable',
+                'string',
                 'min:8',
             ],
             'email' => [
                 'nullable',
                 'email',
-                Rule::unique('customers')->where('company_id', $this->header('company'))->ignore(Auth::id(), 'id'),
+                Rule::unique('customers')->where('company_id', Auth::guard('customer')->user()->company_id)->ignore(Auth::guard('customer')->id(), 'id'),
             ],
             'billing.name' => [
                 'nullable',
@@ -100,7 +102,7 @@ class CustomerProfileRequest extends FormRequest
 
     public function getShippingAddress()
     {
-        return collect($this->shipping)
+        return collect(RequestRows::address($this->shipping))
             ->merge([
                 'type' => Address::SHIPPING_TYPE,
             ])
@@ -109,7 +111,7 @@ class CustomerProfileRequest extends FormRequest
 
     public function getBillingAddress()
     {
-        return collect($this->billing)
+        return collect(RequestRows::address($this->billing))
             ->merge([
                 'type' => Address::BILLING_TYPE,
             ])

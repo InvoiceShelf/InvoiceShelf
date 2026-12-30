@@ -4,6 +4,7 @@ namespace App\Space;
 
 use App\Events\UpdateFinished;
 use App\Models\Setting;
+use App\Support\StagedPackage;
 use Artisan;
 use File;
 use GuzzleHttp\Exception\RequestException;
@@ -41,6 +42,8 @@ class Updater
 
     public static function download($new_version, $is_cmd = 0)
     {
+        abort_unless(is_string($new_version) && preg_match('/^\d+\.\d+\.\d+[0-9A-Za-z.\-]*$/D', $new_version) === 1, 422, 'This is not a version.');
+
         $data = null;
         $path = null;
 
@@ -83,6 +86,8 @@ class Updater
 
     public static function unzip($zip_file_path)
     {
+        $zip_file_path = StagedPackage::archive($zip_file_path);
+
         if (! file_exists($zip_file_path)) {
             throw new \Exception('Zip file not found');
         }
@@ -109,6 +114,8 @@ class Updater
 
     public static function copyFiles($temp_extract_dir)
     {
+        $temp_extract_dir = StagedPackage::directory($temp_extract_dir);
+
         if (! File::copyDirectory($temp_extract_dir.'/InvoiceShelf', base_path())) {
             return false;
         }
@@ -228,9 +235,19 @@ class Updater
 
     public static function deleteFiles($json)
     {
-        $files = json_decode($json);
+        $files = is_string($json) ? json_decode($json) : $json;
+        $protectedPaths = config('invoiceshelf.update_protected_paths', []);
 
-        foreach ($files as $file) {
+        foreach ((array) $files as $file) {
+            // A release names files of its own, relative to its root. Anything
+            // that climbs out of it, or that an update must keep, is left alone.
+            if (! is_string($file)
+                || str_starts_with($file, '/')
+                || in_array('..', preg_split('~[/\\\\]~', $file), true)
+                || static::isProtectedPath($file, $protectedPaths)) {
+                continue;
+            }
+
             File::delete(base_path($file));
         }
 

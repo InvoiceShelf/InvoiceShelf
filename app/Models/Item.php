@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\RequestRows;
 use App\Support\SafeOrderBy;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 
 class Item extends Model
@@ -69,7 +71,7 @@ class Item extends Model
 
     public function scopeWhereItem($query, $item_id)
     {
-        $query->orWhere('id', $item_id);
+        $query->where('items.id', $item_id);
     }
 
     public function scopeApplyFilters($query, array $filters)
@@ -139,7 +141,7 @@ class Item extends Model
 
     public static function createItem($request)
     {
-        $data = $request->validated();
+        $data = Arr::except($request->validated(), 'taxes');
         $data['company_id'] = $request->header('company');
         $data['creator_id'] = Auth::id();
         $company_currency = CompanySetting::getSetting('currency', $request->header('company'));
@@ -147,11 +149,11 @@ class Item extends Model
         $item = self::create($data);
 
         if ($request->has('taxes')) {
-            foreach ($request->taxes as $tax) {
+            foreach ($request->taxes ?? [] as $tax) {
                 $item->tax_per_item = true;
                 $item->save();
                 $tax['company_id'] = $request->header('company');
-                $item->taxes()->create($tax);
+                $item->taxes()->create(RequestRows::tax($tax));
             }
         }
 
@@ -162,16 +164,16 @@ class Item extends Model
 
     public function updateItem($request)
     {
-        $this->update($request->validated());
+        $this->update(Arr::except($request->validated(), 'taxes'));
 
         $this->taxes()->delete();
 
         if ($request->has('taxes')) {
-            foreach ($request->taxes as $tax) {
+            foreach ($request->taxes ?? [] as $tax) {
                 $this->tax_per_item = true;
                 $this->save();
                 $tax['company_id'] = $request->header('company');
-                $this->taxes()->create($tax);
+                $this->taxes()->create(RequestRows::tax($tax));
             }
         }
 

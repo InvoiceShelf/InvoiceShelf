@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ChecksForUpdate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class RoleRequest extends FormRequest
 {
+    use ChecksForUpdate;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -34,7 +37,7 @@ class RoleRequest extends FormRequest
             ],
         ];
 
-        if ($this->getMethod() == 'PUT') {
+        if ($this->isUpdate()) {
             $rules['name'] = [
                 'required',
                 'string',
@@ -49,7 +52,7 @@ class RoleRequest extends FormRequest
 
     public function getRolePayload()
     {
-        return collect($this->except('abilities'))
+        return collect($this->only('name'))
             ->merge([
                 'scope' => $this->header('company'),
             ])

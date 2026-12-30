@@ -7,6 +7,75 @@ section beneath it is what CI publishes to the updater — see
 Releases before 2.4.0 are on GitHub:
 https://github.com/InvoiceShelf/InvoiceShelf/releases
 
+## 2.4.10 - 2026-12-30
+
+The largest security release of the 2.x line. Every open report was fixed, and then every endpoint was checked for the same kinds of mistakes. One of the fixes closes a way to run commands on the server from the mail settings. **Upgrade every 2.x install now**, and read the upgrade notes first: some settings pages move to the super admin, and links in emails now need a correct `APP_URL`.
+
+### Security
+
+**Server and installation**
+
+- The mail settings accepted a server address that could replace the SMTP mailer with one that starts a program on the server, so the owner of any company could run commands there. The address is now limited to SMTP servers, and addresses that are already stored are checked too.
+- Mail, PDF, disk, backup, module and update settings apply to the whole installation, but the owner of any company could change them. With the mail settings, an owner could receive the password reset emails of other companies. Only whoever manages the installation can open them now (see the upgrade notes). GHSA-2mq2
+- Until the setup wizard was finished, anybody who could reach the site could complete it, or sign in as the first administrator. The wizard now asks for a one-time token that is stored on the server, and the first administrator no longer starts with a published password. GHSA-j2w2 (#1039)
+- Links in password reset, invoice and estimate emails were built from the address of the request, which the sender of the request controls, so a reset link could point at somebody else's site. They are now built from `APP_URL`. GHSA-3jgm, GHSA-pf5p
+- The updater and the module installer did not verify the certificate of the server they download from, and accepted any path on the server for the steps after the download. Both are fixed.
+- The settings endpoint could overwrite any setting of the installation, and values typed in the setup wizard could add lines to the `.env` file.
+
+**Between companies**
+
+- The filters that pick records by id could reach outside the company, so the invoice and customer lists returned records of other companies in full. GHSA-g7j4, GHSA-v7wp, GHSA-6p73, GHSA-479h, GHSA-c2wq (#1039)
+- A user who belongs to no company, or who named a company they are not in, could still read some of its data. Without a company such requests are now refused; otherwise they are answered from the user's own company. GHSA-wc96
+- Taxes sent along with an item, a document or a document line could be attached to records of another company. GHSA-w5cc, GHSA-pj23
+- The rules that protect the email and password of a user who also belongs to another company did not apply to `PATCH` requests, so an owner could take over that user's account. GHSA-5vw8
+- The details of a user listed every company that user belongs to, with its tax numbers, address and owner. They now list only the companies the reader shares with them.
+- Expense receipts were stored in a public folder, where anybody who guessed the address could open them without signing in. New receipts are private; see the upgrade notes for older ones. (#1039)
+- Saving a default note cleared the default notes of other companies, document numbers and custom fields could be read from another company's records, and an exchange rate could be looked up with another company's API key. GHSA-9vm2 (#1039)
+- The marketplace API token was sent to every signed-in user. It now goes only to users who manage modules. (#1039)
+
+**Customer portal**
+
+- A customer could open the portal of another company with their own sign-in and read its payment methods, open documents that are still drafts, and set an estimate to any status. The portal now answers only under the customer's own company, never shows drafts, not as a PDF or next to a payment either, and an estimate can only be accepted or rejected. GHSA-p3xw
+- The addresses in a customer's profile could be attached to a company or a user. GHSA-3vq6
+
+**Accounts and output**
+
+- A new password now signs the account out everywhere else: other browsers, API tokens and remembered sign-ins, for staff and for portal customers. Sign-in attempts are limited per account as well as per address, and a password reset no longer tells whether an address has an account.
+- A password reset link made for a portal customer could also reset a staff account, or a customer of another company, with the same email address. It now works for that one customer only.
+- Notes printed on a PDF are cleaned more strictly, so old HTML attributes can no longer point at images on other servers. Texts from the marketplace and the update server are cleaned before they are shown.
+- PHP and JavaScript dependencies are updated. `composer audit` and `pnpm audit` report nothing. (#1039)
+
+To keep these mistakes from coming back, a new test calls every endpoint as one company with the records of another, and the security tests also run on MariaDB and PostgreSQL. Everything above without a number of its own is part of #1085.
+
+### Fixes
+
+- The expense list in the customer portal failed on every MySQL, MariaDB and PostgreSQL install.
+- Editing a user who also belongs to a company you do not own was refused with an error about the selected companies. Their other companies now stay as they are.
+
+### Upgrade notes
+
+- No migrations.
+- **Check `APP_URL`.** Links in emails are built from it, so password resets break if it is wrong or empty. The mail settings page shows a notice in both cases. On Docker, set it in the environment of the container (your compose file) and recreate the container; a value in `.env` is lost when the container is recreated, and the example compose files set `http://localhost:8090`, which you have to change.
+- **Installation settings.** Mail, PDF, disk, backup, module and update settings are open to the super admin, to a user who owns every company on the installation, and, if there is no super admin at all, to the owner of the first company. Nothing changes on an install with one company. Whoever takes over every company on the installation also takes over managing it. If several users own companies on yours, run this update as the super admin, because its last steps already apply the new rule.
+- **Move older receipts.** Run `php artisan media:secure` once, or `docker compose exec webapp php artisan media:secure` on Docker (use the name of your own service). Without Docker, run it as the user the application runs as, not as root. It moves the receipts uploaded before this release out of the public folder. Add `--dry-run` to see what it would move. New receipts are always kept on the server's private disk, whichever disk is the default.
+- **Consider changing passwords** for the mail server, the storage disks and the database if people you do not fully trust own a company on your installation.
+- Changing a password signs out the other devices and API clients of that account.
+- API clients: a request with a `company` header the user has no access to is answered, and written, in the user's own first company. Check that yours send the right one.
+- Drafts no longer open in the customer portal. Send the document, or mark it as sent.
+- Editing a sent invoice or estimate without sending it again makes it a draft, as before, so it also disappears from the portal until you send it.
+- Removing a user who also belongs to another company takes them out of yours and keeps their account. The super admin can only be removed by somebody who manages the installation.
+- New installs need the token from `storage/app/installation-token` on the first step of the setup wizard. On Docker, `docker compose exec webapp cat storage/app/installation-token` prints it.
+- Updates and modules are now downloaded only when the server's certificate can be verified. If that fails, update the CA certificates of the server.
+- Installs that are seeded from the command line get a random administrator password, printed once. Set `INSTALL_ADMIN_PASSWORD` to choose it.
+- `TRUSTED_PROXIES` now also applies when the configuration is cached.
+
+### Thanks
+
+- @AleytiaFairlight for the fixes to the list filters, receipts, setup wizard, note defaults and dependencies (#1039).
+- @lml20000827, @JimmypageLedz, @leediay153, @akash111-hue, @orshih6, @michelhelsdingen, @yehiasamehsaleh, @Andyov0, @Abbos1909, @y3zier, @cybervuln2077, @musicurgy, @d3do-23 and @LemonSodaBubbles for reporting these issues.
+
+Docker: `invoiceshelf/invoiceshelf:2.4.10` (also `:2.4`, `:2` and `:latest`).
+
 ## 2.4.9 - 2026-12-05
 
 A security release with three fixes for installs that hold more than one company or let untrusted members upload an avatar. **Upgrade every 2.x install.**

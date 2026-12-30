@@ -2,8 +2,10 @@
 
 namespace App\Http\Resources;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 class UserResource extends JsonResource
 {
@@ -14,6 +16,8 @@ class UserResource extends JsonResource
      */
     public function toArray($request): array
     {
+        $companies = $this->visibleCompanies($request);
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -32,14 +36,35 @@ class UserResource extends JsonResource
             'updated_at' => $this->updated_at,
             'avatar' => $this->avatar,
             'is_owner' => $this->isOwner(),
+            'manages_installation' => $this->managesInstallation(),
             'roles' => $this->roles,
             'formatted_created_at' => $this->formattedCreatedAt,
             'currency' => $this->when($this->currency()->exists(), function () {
                 return new CurrencyResource($this->currency);
             }),
-            'companies' => $this->when($this->companies()->exists(), function () {
-                return CompanyResource::collection($this->companies);
+            'companies' => $this->when($companies->isNotEmpty(), function () use ($companies) {
+                return CompanyResource::collection($companies);
             }),
         ];
+    }
+
+    /**
+     * The companies the reader may see this person in: all of them on their own
+     * account, and otherwise only the ones the two share. Colleagues and
+     * the authors of documents are read by people from a single company.
+     */
+    private function visibleCompanies(Request $request): Collection
+    {
+        $reader = $request->user();
+
+        if (! $reader instanceof User) {
+            return collect();
+        }
+
+        if ($reader->is($this->resource)) {
+            return $this->resource->companies;
+        }
+
+        return $this->resource->companies->whereIn('id', $reader->companies->modelKeys())->values();
     }
 }

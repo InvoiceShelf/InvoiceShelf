@@ -9,6 +9,7 @@ use App\Models\Estimate;
 use App\Services\SerialNumberFormatter;
 use App\Support\MoneyConversion;
 use App\Support\PublicToken;
+use App\Support\RequestRows;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -96,7 +97,7 @@ class CloneEstimateController extends Controller
             $estimateItem['base_tax'] = MoneyConversion::toBaseMinor($estimateItem['tax'], $exchange_rate);
             $estimateItem['base_total'] = MoneyConversion::toBaseMinor($estimateItem['total'], $exchange_rate);
 
-            $item = $newEstimate->items()->create($estimateItem);
+            $item = $newEstimate->items()->create(RequestRows::item($estimateItem));
 
             if (array_key_exists('taxes', $estimateItem) && $estimateItem['taxes']) {
                 foreach ($estimateItem['taxes'] as $tax) {
@@ -105,7 +106,7 @@ class CloneEstimateController extends Controller
                     $tax['base_amount'] = MoneyConversion::toBaseMinor($tax['amount'], $exchange_rate);
 
                     if ($tax['amount']) {
-                        $item->taxes()->create($tax);
+                        $item->taxes()->create(RequestRows::tax($tax));
                     }
                 }
             }
@@ -116,7 +117,7 @@ class CloneEstimateController extends Controller
                 $tax['company_id'] = $request->header('company');
                 $tax['exchange_rate'] = $exchange_rate;
                 $tax['base_amount'] = MoneyConversion::toBaseMinor($tax['amount'], $exchange_rate);
-                $newEstimate->taxes()->create($tax);
+                $newEstimate->taxes()->create(RequestRows::tax($tax));
             }
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ChecksForUpdate;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
@@ -17,6 +18,8 @@ use Silber\Bouncer\Database\Role;
  */
 class UserRequest extends FormRequest
 {
+    use ChecksForUpdate;
+
     /**
      * The user policy, run before the payload is weighed at all.
      */
@@ -27,6 +30,32 @@ class UserRequest extends FormRequest
         return $user instanceof User
             ? $this->user()->can('update', $user)
             : $this->user()->can('create', User::class);
+    }
+
+    /**
+     * The form sends back every company it was shown. Those the caller does not
+     * own stay exactly as they are, so they are left out rather than refused.
+     */
+    protected function prepareForValidation(): void
+    {
+        $user = $this->route('user');
+
+        if (! $user instanceof User || ! is_array($this->input('companies'))) {
+            return;
+        }
+
+        $untouched = $user->companies()
+            ->whereNotIn('companies.id', $this->managedCompanyIds())
+            ->pluck('companies.id');
+
+        $this->merge([
+            'companies' => collect($this->input('companies'))
+                ->reject(fn (mixed $row): bool => is_array($row)
+                    && is_numeric($row['id'] ?? null)
+                    && $untouched->contains((int) $row['id']))
+                ->values()
+                ->all(),
+        ]);
     }
 
     /**
@@ -48,6 +77,7 @@ class UserRequest extends FormRequest
             ],
             'password' => [
                 'required',
+                'string',
                 'min:8',
             ],
             'companies' => [
@@ -67,7 +97,7 @@ class UserRequest extends FormRequest
             ],
         ];
 
-        if ($this->getMethod() == 'PUT') {
+        if ($this->isUpdate()) {
             $rules['email'] = [
                 'required',
                 'email',
@@ -75,6 +105,7 @@ class UserRequest extends FormRequest
             ];
             $rules['password'] = [
                 'nullable',
+                'string',
                 'min:8',
             ];
         }
@@ -126,7 +157,7 @@ class UserRequest extends FormRequest
     {
         $user = $this->route('user');
 
-        if ($this->getMethod() !== 'PUT' || ! $user instanceof User) {
+        if (! $this->isUpdate() || ! $user instanceof User) {
             return false;
         }
 
@@ -135,7 +166,9 @@ class UserRequest extends FormRequest
             ->exists();
 
         return $belongsElsewhere
-            && (filled($this->input('password')) || strcasecmp((string) $this->input('email'), (string) $user->email) !== 0);
+            && (! in_array($this->input('password'), [null, ''], true)
+                || $this->hasFile('password')
+                || strcasecmp((string) $this->input('email'), (string) $user->email) !== 0);
     }
 
     public function getUserPayload()

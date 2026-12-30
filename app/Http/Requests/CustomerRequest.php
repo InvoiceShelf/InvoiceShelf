@@ -2,13 +2,17 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ChecksForUpdate;
 use App\Models\Address;
+use App\Support\RequestRows;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 class CustomerRequest extends FormRequest
 {
+    use ChecksForUpdate;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -114,7 +118,7 @@ class CustomerRequest extends FormRequest
             ],
         ];
 
-        if ($this->isMethod('PUT') && $this->email != null) {
+        if ($this->isUpdate() && $this->email != null) {
             $rules['email'] = [
                 'email',
                 'nullable',
@@ -153,7 +157,7 @@ class CustomerRequest extends FormRequest
 
     public function getShippingAddress()
     {
-        return collect($this->shipping)
+        return collect(RequestRows::address($this->shipping))
             ->merge([
                 'type' => Address::SHIPPING_TYPE,
             ])
@@ -162,7 +166,7 @@ class CustomerRequest extends FormRequest
 
     public function getBillingAddress()
     {
-        return collect($this->billing)
+        return collect(RequestRows::address($this->billing))
             ->merge([
                 'type' => Address::BILLING_TYPE,
             ])

@@ -18,6 +18,14 @@ class LoginController extends Controller
     public function __invoke(Request $request)
     {
         $user = User::where('role', 'super admin')->first();
+
+        if ($user === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Super admin user not found.',
+            ], 404);
+        }
+
         Auth::login($user);
 
         return response()->json([

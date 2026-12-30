@@ -54,7 +54,8 @@ class UserPolicy
      */
     public function update(User $user, User $model): bool
     {
-        return $user->isOwner() && $this->sharesActiveCompany($model);
+        return $user->isOwner() && $this->sharesActiveCompany($model)
+            && ($user->managesInstallation() || ! $model->managesInstallation());
     }
 
     /**
@@ -64,7 +65,8 @@ class UserPolicy
      */
     public function delete(User $user, User $model): bool
     {
-        return $user->isOwner() && $this->sharesActiveCompany($model);
+        return $user->isOwner() && $this->sharesActiveCompany($model)
+            && ($user->managesInstallation() || ! $model->managesInstallation());
     }
 
     /**

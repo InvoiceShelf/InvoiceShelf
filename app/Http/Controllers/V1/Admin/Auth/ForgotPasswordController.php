@@ -7,6 +7,7 @@ use Illuminate\Foundation\Auth\SendsPasswordResetEmails;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
 
 class ForgotPasswordController extends Controller
 {
@@ -45,8 +46,8 @@ class ForgotPasswordController extends Controller
      */
     protected function sendResetLinkFailedResponse(Request $request, $response)
     {
-        return response()->json([
-            'error' => 'Email could not be sent to this email address.',
-        ], 403);
+        // The same answer whether or not the address has an account, so the
+        // form cannot be used to find out which addresses do.
+        return $this->sendResetLinkResponse($request, Password::RESET_LINK_SENT);
     }
 }

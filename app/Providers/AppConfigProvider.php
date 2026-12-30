@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\FileDisk;
 use App\Models\Setting;
 use App\Space\InstallUtils;
+use App\Support\SmtpUrl;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 
@@ -69,9 +70,18 @@ class AppConfigProvider extends ServiceProvider
                         Config::set('mail.mailers.smtp.password', $mailSettings['mail_password'] ?? null);
                         Config::set('mail.mailers.smtp.encryption', $mailSettings['mail_encryption'] ?? 'none');
                         Config::set('mail.mailers.smtp.scheme', $mailSettings['mail_scheme'] ?? null);
-                        Config::set('mail.mailers.smtp.url', $mailSettings['mail_url'] ?? null);
                         Config::set('mail.mailers.smtp.timeout', $mailSettings['mail_timeout'] ?? null);
                         Config::set('mail.mailers.smtp.local_domain', $mailSettings['mail_local_domain'] ?? null);
+
+                        // Laravel would let a URL replace any part of the mailer,
+                        // so only what names an SMTP server is taken from it.
+                        Config::set('mail.mailers.smtp.url', null);
+                        foreach (SmtpUrl::BOOLEAN_OPTIONS as $option) {
+                            Config::set('mail.mailers.smtp.'.$option, null);
+                        }
+                        foreach (SmtpUrl::parse($mailSettings['mail_url'] ?? null) ?? [] as $option => $value) {
+                            Config::set('mail.mailers.smtp.'.$option, $value);
+                        }
                         break;
 
                     case 'mailgun':

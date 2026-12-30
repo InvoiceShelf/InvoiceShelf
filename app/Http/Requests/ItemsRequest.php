@@ -34,6 +34,18 @@ class ItemsRequest extends FormRequest
             'description' => [
                 'nullable',
             ],
+            'taxes' => [
+                'sometimes',
+                'nullable',
+                'array',
+            ],
+            'taxes.*' => [
+                'array',
+            ],
+            'taxes.*.tax_type_id' => [
+                'nullable',
+                new BelongsToCompany('tax_types', $this->header('company')),
+            ],
         ];
     }
 }

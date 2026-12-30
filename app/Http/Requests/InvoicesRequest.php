@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ChecksForUpdate;
 use App\Models\CompanySetting;
 use App\Models\Customer;
 use App\Models\Invoice;
@@ -13,6 +14,8 @@ use Illuminate\Validation\Rule;
 
 class InvoicesRequest extends FormRequest
 {
+    use ChecksForUpdate;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -108,7 +111,7 @@ class InvoicesRequest extends FormRequest
             }
         }
 
-        if ($this->isMethod('PUT')) {
+        if ($this->isUpdate()) {
             $rules['invoice_number'] = [
                 'required',
                 Rule::unique('invoices')
@@ -142,7 +145,21 @@ class InvoicesRequest extends FormRequest
             $discount_per_item
         );
 
-        return collect($this->except('items', 'taxes'))
+        return collect($this->only([
+            'invoice_date',
+            'due_date',
+            'invoice_number',
+            'reference_number',
+            'customer_id',
+            'template_name',
+            'notes',
+            'discount',
+            'discount_type',
+            'discount_val',
+            'tax_included',
+            'sales_tax_type',
+            'sales_tax_address_type',
+        ]))
             ->merge([
                 'creator_id' => $this->user()->id ?? null,
                 'status' => $this->has('invoiceSend') ? Invoice::STATUS_SENT : Invoice::STATUS_DRAFT,

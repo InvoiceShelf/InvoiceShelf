@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ChecksForUpdate;
 use App\Models\TaxType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class TaxTypeRequest extends FormRequest
 {
+    use ChecksForUpdate;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -51,7 +54,7 @@ class TaxTypeRequest extends FormRequest
             ],
         ];
 
-        if ($this->isMethod('PUT')) {
+        if ($this->isUpdate()) {
             $rules['name'] = [
                 'required',
                 Rule::unique('tax_types')

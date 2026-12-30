@@ -27,6 +27,7 @@ class ProfileRequest extends FormRequest
             ],
             'password' => [
                 'nullable',
+                'string',
                 'min:8',
             ],
             'email' => [
