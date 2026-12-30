@@ -25,8 +25,8 @@
           <ExtensionSlot name="entity" entity="invoice" area="actions:form" :context="extensionFormContext" />
 
           <router-link
-            v-if="isEdit"
-            :to="`/invoices/pdf/${invoiceStore.newInvoice.unique_hash}`"
+            v-if="invoicePdfUrl"
+            :to="invoicePdfUrl"
             target="_blank"
             class="inline-flex rounded-lg me-3"
           >
@@ -61,7 +61,7 @@
         :save-label="isRecurring ? $t('recurring_invoices.save_invoice') : $t('invoices.save_invoice')"
         :saving="isSaving"
         :loading="isLoadingContent"
-        :pdf-url="isEdit ? `/invoices/pdf/${invoiceStore.newInvoice.unique_hash}` : null"
+        :pdf-url="invoicePdfUrl"
       />
 
       <!-- On phones, making it recurring is a setting of the document -->
@@ -170,6 +170,7 @@ import {
 } from '@vuelidate/validators'
 import useVuelidate from '@vuelidate/core'
 import { useInvoiceStore } from '../store'
+import { invoiceEditPdfUrl } from '../pdf-url'
 import { useRecurringInvoiceStore } from '@/scripts/features/company/recurring-invoices/store'
 import { useCompanyStore } from '@/scripts/stores/company.store'
 import { useNotificationStore } from '@/scripts/stores/notification.store'
@@ -231,6 +232,8 @@ const isEdit = computed<boolean>(() =>
 const isRecurringEdit = computed<boolean>(() =>
   route.name === 'recurring-invoices.edit',
 )
+
+const invoicePdfUrl = computed(() => invoiceEditPdfUrl(route.name, invoiceStore.newInvoice.unique_hash))
 
 /** Module form actions, sections and save hooks; see registerEntityFormSection / registerEntitySaveHook. */
 const extensionFormContext = entityFormContext('invoice', {
