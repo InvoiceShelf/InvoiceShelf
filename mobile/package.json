@@ -22,7 +22,7 @@
     "@capacitor/share": "^7.0.4"
   },
   "devDependencies": {
-    "@capacitor/assets": "^3.0.5",
-    "@capacitor/cli": "^7.6.9"
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^7.6.11"
   }
 }
