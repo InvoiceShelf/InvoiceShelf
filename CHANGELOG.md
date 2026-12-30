@@ -7,6 +7,82 @@ section beneath it is what CI publishes to the updater — see
 The 2.x line has its own CHANGELOG.md on the `2.x` branch. Releases are also on
 GitHub: https://github.com/InvoiceShelf/InvoiceShelf/releases
 
+## 3.0.0-alpha.19 - 2026-12-30
+
+Security release, the largest so far. Every open report was fixed, and then every endpoint, the MCP server, single sign-on, the updater and the module installer were checked for the same kinds of mistakes. One of the fixes closes a way to run commands on the server from the mail settings. It also brings customizable PDF filenames and corrected two-week and 15-day schedules. **Upgrade every 3.x install now**, and read the upgrade notes first.
+
+⚠️ **Pre-release, not for production.** Back up your database before upgrading and use this release for evaluation and testing only.
+
+### Security
+
+**Server and installation**
+
+- The mail settings of a company accepted a server address that could replace the SMTP mailer with one that starts a program on the server, so the owner of any company on a self-hosted install could run commands there. The address is now limited to SMTP servers, and addresses that are already stored are checked too. InvoiceShelf Cloud and other managed installs were not affected.
+- Until the setup wizard was finished, anybody who could reach the site could complete it, or sign in as the first administrator. The wizard now asks for a one-time token that is stored on the server, and the first administrator no longer starts with a published password. GHSA-j2w2 (#1040)
+- Links in password reset, invitation, invoice and estimate emails were built from the address of the request, which the sender of the request controls, so a reset link could point at somebody else's site. They are now built from `APP_URL`. GHSA-3jgm, GHSA-7677
+- The steps of the updater accepted any path on the server, and values typed in the setup wizard could add lines to the `.env` file.
+
+**Between companies**
+
+- The filters that pick records by id could reach outside the company, so the invoice and customer lists returned records of other companies in full. GHSA-x26w, GHSA-v7wp, GHSA-479h, GHSA-c2wq, GHSA-6p73, GHSA-xj5w (#1040)
+- A user who belongs to no company, or who named a company they are not in, could still read some of its data (the first is now refused, the second answered from their own company), and members could read settings meant for the owner, such as the mail password, by writing the name of the setting differently. GHSA-wc96, GHSA-3mhw
+- Taxes sent along with an item, a document or a document line could be attached to records of another company. GHSA-w5cc, GHSA-pj23
+- The rules that protect the email and password of a member who also belongs to another company did not apply to `PATCH` requests, so an owner could take over that member's account. An owner could also change the credentials of a super admin who is a member of their company. GHSA-5vw8
+- Deleting a member erased their account in every company. It now takes them out of yours and keeps an account that is used elsewhere.
+- An invitation could be accepted by any account with the invited email address, verified or not. It now belongs to the invited account, or to the account registered through the emailed link.
+- The details of a user listed every company that user belongs to, with its tax numbers, address and owner. They now list only the companies the reader shares with them.
+- Expense receipts could be stored in a public folder, where anybody who guessed the address could open them without signing in. New receipts are private; see the upgrade notes for older ones. (#1040)
+- Recurring invoices and reminders of a company without its own mail server could be sent through the server, and from the address, of the company handled before it.
+- Saving a default note cleared the default notes of other companies, document numbers and custom fields could be read from another company's records, and an exchange rate could be looked up with another company's API key. GHSA-9vm2 (#1040)
+
+**Customer portal**
+
+- A customer could open the portal of another company with their own sign-in and read its payment methods, and open documents that are still drafts. The portal now answers only under the customer's own company and never shows drafts, not as a PDF or next to a payment either. GHSA-p3xw
+- The addresses in a customer's profile could be attached to a company or a user. GHSA-3vq6
+
+**Accounts and output**
+
+- A new password now signs the account out everywhere else: other browsers, API tokens and remembered sign-ins, for staff and for portal customers. A password reset disconnects its connected apps as well. Sign-in attempts are limited per account as well as per address.
+- A password reset link made for a portal customer could also reset a staff account, or a customer of another company, with the same email address. It now works for that one customer only.
+- Notes printed on a PDF are cleaned more strictly, so old HTML attributes can no longer point at images on other servers.
+- PHP and JavaScript dependencies are updated, the mobile app included. `composer audit` and `pnpm audit` report nothing for anything that ships. (#1040)
+
+To keep these mistakes from coming back, a new test calls every endpoint as one company with the records of another, and the security tests also run on MariaDB and PostgreSQL. Everything above without a number of its own is part of #1084.
+
+### Improvements and fixes
+
+- **Customizable PDF filenames.** Under Settings, Customization, a company can build the filename of its PDFs from the company name, document number, customer name, document date and its own text. The name is used for downloads, previews and email attachments. (#912)
+- "Every 2 Weeks" and "Every 15 days" now mean every 14 and every 15 days, counted from the start date of the schedule. (#1011, closes #954)
+- The next invoice date of a recurring invoice is shown in the company's time zone. East of UTC it used to show a day early. (#1018, closes #1017)
+- Payment receipts print the Applied and Unapplied Credit labels instead of their internal names. (#1009)
+- The expense list in the customer portal failed on every MySQL, MariaDB and PostgreSQL install.
+- Editing a member who also belongs to a company you do not own no longer fails when their other companies are sent along.
+- The German translation is complete (#1006), and the other languages are up to date with Crowdin (#1016).
+
+### Upgrade notes
+
+- **One migration.** It moves running "Every 2 Weeks" and "Every 15 days" schedules to the new intervals. A schedule never runs earlier than its current next date, but that date can move up to 13 days later, once.
+- **Check `APP_URL`.** Links in emails are built from it, so password resets break if it is wrong or empty. The mail settings page shows a notice in both cases. On Docker, set it in the environment of the container (your compose file) and recreate the container; a value in `.env` is lost when the container is recreated, and the example compose files set `http://localhost:8090`, which you have to change.
+- **Move older receipts.** Run `php artisan media:secure` once, or `docker compose exec webapp php artisan media:secure` on Docker (use the name of your own service). Without Docker, run it as the user the application runs as, not as root. It moves the receipts uploaded before this release out of the public folder. Earlier versions of the command did not find them, so run it again if you have used it before. Add `--dry-run` to see what it would move. New receipts are always kept on the server's private disk, whichever disk is the default.
+- **Consider changing passwords** for the mail server, the storage disks and the database if people you do not fully trust own a company on your installation.
+- **Exchange rates.** Rates are looked up only through a company's own provider. A company that relied on the provider of another one needs its own, under Settings, Exchange Rate. The same currency can now be active in several companies.
+- An invitation sent to an address without an account is tied to the account registered through its link, together with the other open invitations for that address. If somebody registered in another way in the meantime, cancel the invitation and send it again.
+- API clients: a request with a `company` header the user has no access to is answered, and written, in the user's own first company. Check that yours send the right one.
+- Changing a password signs out the other devices and API clients of that account. Resetting it also disconnects its connected apps.
+- Drafts no longer open in the customer portal. Send the document, or mark it as sent.
+- Editing a sent invoice or estimate without sending it again makes it a draft, as before, so it also disappears from the portal until you send it.
+- New installs need the token from `storage/app/installation-token` on the first step of the setup wizard. On Docker, `docker compose exec webapp cat storage/app/installation-token` prints it.
+- If two companies share one portal address, the newer one gets an address of its own the next time its settings are saved. Its portal could not be opened before.
+- `TRUSTED_PROXIES` now also applies when the configuration is cached.
+
+### Thanks
+
+- @AleytiaFairlight for the fixes to the list filters, receipts, setup wizard, note defaults and dependencies (#1040).
+- @lnx1-1 for PDF filenames (#912), @harsh3698 for the schedule intervals (#1011), @KainanP for the receipt labels (#1009) and @thenasguys for the German translation (#1006).
+- @d3do-23, @akash111-hue, @leediay153, @lml20000827, @orshih6, @michelhelsdingen, @yehiasamehsaleh, @Andyov0, @Abbos1909, @y3zier, @musicurgy, @pengusto and @LemonSodaBubbles for reporting security issues.
+
+Docker: `invoiceshelf/invoiceshelf:3.0.0-alpha.19` or `ghcr.io/invoiceshelf/invoiceshelf:3.0.0-alpha.19` (also `:next`).
+
 ## 3.0.0-alpha.18 - 2026-12-05
 
 Security release. It fixes three issues for installs that hold more than one company or let untrusted members upload an avatar.
