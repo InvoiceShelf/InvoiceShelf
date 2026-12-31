@@ -19,6 +19,11 @@ class InvoiceBalanceService
         return -(int) $invoice->creditNotes()->sum('total');
     }
 
+    public static function outstandingAmount(int $total, int $allocated, int $credited): int
+    {
+        return max(0, $total - $allocated - $credited);
+    }
+
     /**
      * Recalculate an invoice exclusively from durable credits and payment
      * allocations. Callers that change allocations must hold the invoice lock.
@@ -27,7 +32,7 @@ class InvoiceBalanceService
     {
         $allocated = $this->allocatedTotal($invoice);
         $credited = $this->creditedTotal($invoice);
-        $due = max(0, (int) $invoice->total - $allocated - $credited);
+        $due = self::outstandingAmount((int) $invoice->total, $allocated, $credited);
 
         $invoice->due_amount = $due;
         $invoice->base_due_amount = MoneyConversion::toBaseMinor($due, $invoice->exchange_rate);
