@@ -22,6 +22,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use InvoiceShelf\Modules\Events\PaymentChanged;
 
 class PaymentService implements PaymentPdfDataProvider
 {
@@ -78,6 +79,9 @@ class PaymentService implements PaymentPdfDataProvider
         $actor = Auth::user();
         $actorId = $actor instanceof User ? (int) $actor->getKey() : null;
         DB::afterCommit(fn () => PaymentRecorded::dispatch((int) $payment->id, (int) $payment->company_id, $actorId));
+        if (class_exists(PaymentChanged::class)) {
+            DB::afterCommit(fn () => PaymentChanged::dispatch((int) $payment->id, (int) $payment->company_id, 'created'));
+        }
 
         return $this->loadPayment($payment);
     }
@@ -135,12 +139,18 @@ class PaymentService implements PaymentPdfDataProvider
             return $lockedPayment;
         });
 
+        if (class_exists(PaymentChanged::class)) {
+            DB::afterCommit(fn () => PaymentChanged::dispatch((int) $payment->id, (int) $payment->company_id, 'updated'));
+        }
+
         return $this->loadPayment($payment);
     }
 
     public function delete(Collection $ids): bool
     {
-        DB::transaction(function () use ($ids): void {
+        $deleted = [];
+
+        DB::transaction(function () use ($ids, &$deleted): void {
             foreach ($ids->sort() as $id) {
                 $payment = Payment::query()->whereKey($id)->lockForUpdate()->first();
 
@@ -149,9 +159,16 @@ class PaymentService implements PaymentPdfDataProvider
                 }
 
                 $this->paymentAllocationService->replace($payment, []);
+                $deleted[] = [(int) $payment->id, (int) $payment->company_id];
                 $payment->delete();
             }
         });
+
+        foreach ($deleted as [$paymentId, $companyId]) {
+            if (class_exists(PaymentChanged::class)) {
+                DB::afterCommit(fn () => PaymentChanged::dispatch($paymentId, $companyId, 'deleted'));
+            }
+        }
 
         return true;
     }
