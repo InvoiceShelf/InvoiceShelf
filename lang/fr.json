@@ -1363,6 +1363,9 @@
       "none_found": "Aucune devise ne correspond à cette recherche."
     },
     "mail": {
+      "app_url_mismatch_title": "Links in emails may not work",
+      "app_url_mismatch_desc": "Password reset and document links in emails start with {configured}, which is not the address you are using now. If that address is wrong, set APP_URL in the environment to the right one.",
+      "app_url_missing_desc": "The address of this installation is not set, so password reset and document links in emails lead nowhere. Set APP_URL in the environment to {current}, or to the address your users open.",
       "host": "Adresse du serveur",
       "port": "Port",
       "driver": "Fournisseur",
@@ -1562,6 +1565,24 @@
       "random_sequence": "Suite aléatoire",
       "random_sequence_description": "Suite alphanumérique aléatoire.\nVous pouvez spécifier le nombre de caractères.",
       "random_sequence_param_label": "Longueur",
+      "pdf_filename": {
+        "title": "PDF Filename Format",
+        "description": "Build filenames for invoices, estimates and payment receipts from reusable components. Estimate and payment PDFs use their corresponding number and date.",
+        "company_name": "My Company Name",
+        "company_name_description": "Your company name from Company Information.",
+        "invoice_number": "Invoice Number",
+        "invoice_number_description": "The invoice number. Estimate and payment PDFs use their corresponding document number.",
+        "customer_company_name": "Their Company Name",
+        "customer_company_name_description": "The customer or recipient company name.",
+        "custom_field": "Custom Field",
+        "custom_field_description": "Free text such as a separator, label or folder-safe prefix.",
+        "custom_field_parameter": "Text",
+        "invoice_date": "Invoice Date",
+        "invoice_date_description": "The invoice date in YYYY-MM-DD format. Estimate and payment PDFs use their corresponding document date.",
+        "preview": "Preview PDF Filename",
+        "too_long": "The filename format cannot exceed 255 characters.",
+        "updated_message": "PDF filename format updated successfully"
+      },
       "invoices": {
         "title": "Factures",
         "invoice_number_format": "Format de numéro",
@@ -2133,6 +2154,9 @@
       "title": "Choix de la langue",
       "description": "Sélectionner la langue de l'assistant pour installer InvoiceShelf"
     },
+    "installation_token": "Installation token",
+    "installation_token_desc": "Read this from storage/app/installation-token on the server. It proves you are the operator setting this instance up; without it the wizard cannot change anything.",
+    "installation_token_invalid": "This is not the token on the server. Copy it again from storage/app/installation-token.",
     "database": {
       "database": "URL du site et base de données",
       "connection": "Connexion à la base de données",
