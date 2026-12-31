@@ -43,7 +43,10 @@ includes sample data and resets automatically.
 - Create invoices and estimates, then export polished PDFs.
 - Record payments and see what each customer still owes.
 - Track expenses, taxes, and business reports.
-- Schedule recurring invoices for repeat work.
+- Schedule recurring invoices for repeat work. For advance billing, use
+  `{{NEXT_MONTH_NAME}} {{NEXT_MONTH_YEAR}}` in item names, descriptions or notes.
+  A December invoice uses January and the new year, with the month name in
+  the company’s language.
 - Give customers a portal for invoices, estimates, and payment history.
 - Manage multiple companies and invite team members with scoped roles.
 - Issue EN 16931 e-invoices: ZUGFeRD / Factur-X PDFs with the e-invoice XML

@@ -350,3 +350,63 @@ test('the interval frequency migration converts the old presets and moves their 
         ->and($fifteenDayInvoice->fresh()->frequency)->toBe('0 5 */15 * *')
         ->and($monthlyInvoice->fresh()->frequency)->toBe('0 0 1 * *');
 });
+
+test('recurring invoices fill next-month placeholders from each scheduled invoice date', function () {
+    // A late job in January still generates the December occurrence.
+    Carbon::setTestNow('2027-01-03 12:00:00');
+    CompanySetting::setSettings(['language' => 'fr'], $this->companyId);
+    $notes = '<p>Service : {{NEXT_MONTH_NAME}} {{NEXT_MONTH_YEAR}}.</p>';
+    $itemName = 'Hébergement {{NEXT_MONTH_NAME}} {{NEXT_MONTH_YEAR}}';
+    $description = 'Période {{NEXT_MONTH_NAME}} — {{UNKNOWN}}';
+    $schedule = scheduledInvoice($this->companyId, [
+        'frequency' => '0 0 31 * *',
+        'next_invoice_at' => '2026-12-30 23:00:00',
+        'notes' => $notes,
+    ]);
+    $line = recurringInvoicePayload($schedule)['items'][0];
+    app(DocumentItemService::class)->createItems($schedule, [[
+        ...$line,
+        'name' => $itemName,
+        'description' => $description,
+    ]]);
+
+    artisan('recurring-invoices:generate')->assertSuccessful();
+
+    $december = Invoice::query()->where('recurring_invoice_id', $schedule->id)->sole();
+    expect($december->invoice_date)->toBe('2026-12-31')
+        ->and($december->notes)->toBe('<p>Service : janvier 2027.</p>')
+        ->and($december->getNotes())->toContain('Service : janvier 2027.')
+        ->and($december->items->sole()->name)->toBe('Hébergement janvier 2027')
+        ->and($december->items->sole()->description)->toBe('Période janvier — {{UNKNOWN}}');
+
+    Carbon::setTestNow('2027-01-31 12:00:00');
+    artisan('recurring-invoices:generate')->assertSuccessful();
+
+    $january = Invoice::query()->where('recurring_invoice_id', $schedule->id)
+        ->whereDate('invoice_date', '2027-01-31')->sole();
+    expect($january->items->sole()->name)->toBe('Hébergement février 2027')
+        ->and($december->fresh()->notes)->toBe('<p>Service : janvier 2027.</p>')
+        ->and($schedule->fresh()->notes)->toBe($notes)
+        ->and($schedule->fresh()->items->sole()->name)->toBe($itemName)
+        ->and($schedule->fresh()->items->sole()->description)->toBe($description);
+});
+
+test('a manually generated recurring invoice uses the local date and keeps nullable text', function () {
+    // It is already 1 September in Skopje.
+    Carbon::setTestNow('2026-08-31 22:30:00');
+    $schedule = scheduledInvoice($this->companyId, ['notes' => null]);
+    $line = recurringInvoicePayload($schedule)['items'][0];
+    app(DocumentItemService::class)->createItems($schedule, [[
+        ...$line,
+        'name' => 'Hosting {{NEXT_MONTH_NAME}} {{NEXT_MONTH_YEAR}}',
+        'description' => null,
+    ]]);
+
+    app(RecurringInvoiceService::class)->generateInvoice($schedule);
+
+    $invoice = Invoice::query()->where('recurring_invoice_id', $schedule->id)->sole();
+    expect($invoice->invoice_date)->toBe('2026-09-01')
+        ->and($invoice->items->sole()->name)->toBe('Hosting October 2026')
+        ->and($invoice->items->sole()->description)->toBeNull()
+        ->and($invoice->notes)->toBeNull();
+});
