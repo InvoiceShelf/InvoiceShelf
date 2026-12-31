@@ -101,7 +101,7 @@ it('downloads a release archive into private storage', function () {
 });
 
 it('unzips a release archive and deletes the archive file', function () {
-    $zipPath = storage_path('framework/testing/pilot-release.zip');
+    $zipPath = storage_path('app/temp-'.md5('pilot-release').'/upload.zip');
     @mkdir(dirname($zipPath), 0775, true);
     $zip = new ZipArchive;
     $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
@@ -114,11 +114,13 @@ it('unzips a release archive and deletes the archive file', function () {
     expect(file_exists($payload['path'].'/InvoiceShelf/pilot-marker.txt'))->toBeTrue();
     expect(file_exists($zipPath))->toBeFalse();
 
+    File::deleteDirectory(dirname($zipPath));
+
     File::deleteDirectory($payload['path']);
 });
 
 it('fails the unzip step with an error when the archive is missing', function () {
-    postJson('/api/v1/update/unzip', ['path' => storage_path('framework/testing/absent.zip')])
+    postJson('/api/v1/update/unzip', ['path' => storage_path('app/temp-'.md5('absent').'/upload.zip')])
         ->assertStatus(500)
         ->assertJson(['success' => false]);
 });
@@ -128,14 +130,14 @@ it('deletes exactly the listed legacy files during clean-up when no manifest exi
         $this->markTestSkipped('A root manifest exists; the legacy branch cannot be exercised safely.');
     }
 
-    $stale = base_path('storage/framework/testing/pilot-stale.txt');
-    @mkdir(dirname($stale), 0775, true);
+    $stale = base_path('resources/pilot-stale.txt');
     file_put_contents($stale, 'stale');
     $kept = base_path('storage/framework/testing/pilot-kept.txt');
+    @mkdir(dirname($kept), 0775, true);
     file_put_contents($kept, 'kept');
 
     postJson('/api/v1/update/delete', [
-        'deleted_files' => json_encode(['storage/framework/testing/pilot-stale.txt']),
+        'deleted_files' => json_encode(['resources/pilot-stale.txt', 'storage/framework/testing/pilot-kept.txt']),
     ])->assertOk()->assertJson(['success' => true]);
 
     expect(file_exists($stale))->toBeFalse();

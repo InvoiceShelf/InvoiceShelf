@@ -22,6 +22,7 @@ use App\Platform\Operations\Http\Middleware\CronJobMiddleware;
 use App\Platform\Operations\Http\Middleware\EnsureNotContainerized;
 use App\Platform\Operations\Installation\Http\Middleware\EnsureInstalled;
 use App\Platform\Operations\Installation\Http\Middleware\RedirectIfInstalled;
+use App\Platform\Operations\Installation\Http\Middleware\RequireInstallationToken;
 use App\Platform\Operations\Installation\Http\Middleware\UseInstallWizardTokenAuth;
 use App\Platform\Operations\Managed\EnsureModulesInstallable;
 use App\Platform\Operations\Managed\EnsureNotManaged;
@@ -37,6 +38,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Laravel\Sanctum\Http\Middleware\AuthenticateSession as AuthenticateStaffSession;
 use Lavary\Menu\ServiceProvider;
 use League\OAuth2\Server\Exception\OAuthServerException;
 
@@ -77,6 +79,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web([
             EncryptCookies::class,
             PreventRequestForgery::class,
+            // Ends a session opened with a password that has been changed since;
+            // the API group gets this from Sanctum.
+            AuthenticateStaffSession::class,
         ]);
 
         // First in the group, so what the demo refuses is refused before a
@@ -106,6 +111,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'modules-installable' => EnsureModulesInstallable::class,
             'oauth.enabled' => EnsureOAuthServerEnabled::class,
             'pdf-auth' => PdfMiddleware::class,
+            'installation-token' => RequireInstallationToken::class,
             'redirect-if-installed' => RedirectIfInstalled::class,
             'redirect-if-unauthenticated' => RedirectIfUnauthorized::class,
             'super-admin' => SuperAdminMiddleware::class,

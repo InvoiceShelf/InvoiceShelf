@@ -2,6 +2,7 @@
 
 namespace App\Domains\Accounts\Http\Controllers\Auth;
 
+use App\Domains\Accounts\Application\AccessRevoker;
 use App\Platform\Http\Controller;
 use App\Providers\AppServiceProvider;
 use Illuminate\Auth\Events\PasswordReset;
@@ -66,6 +67,10 @@ class ResetPasswordController extends Controller
         $user->setRememberToken($rotated);
 
         $user->save();
+
+        // Whoever learned the old password may hold a token issued under it.
+        $user->tokens()->delete();
+        app(AccessRevoker::class)->revokeUser($user->id);
 
         Event::dispatch(new PasswordReset($user));
     }

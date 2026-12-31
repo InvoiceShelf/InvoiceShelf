@@ -21,7 +21,7 @@ test('email-log token enforces the mailable type (no cross-type disclosure)', fu
     // Token issued for a Payment must not resolve a document on the invoice
     // or estimate routes, even if the numeric id collides.
     $emailLog = EmailLog::factory()->create([
-        'mailable_type' => Payment::class,
+        'mailable_type' => (new Payment)->getMorphClass(),
         'mailable_id' => $payment->id,
         'token' => 'tok-type-confusion',
     ]);
@@ -39,7 +39,7 @@ test('json invoice endpoint enforces link expiry', function () {
     ], $invoice->company_id);
 
     $emailLog = EmailLog::factory()->create([
-        'mailable_type' => Invoice::class,
+        'mailable_type' => (new Invoice)->getMorphClass(),
         'mailable_id' => $invoice->id,
         'token' => 'tok-expired',
         'created_at' => now()->subDays(5),
@@ -52,7 +52,7 @@ test('json invoice endpoint returns the invoice for a valid token', function () 
     $invoice = Invoice::factory()->create();
 
     $emailLog = EmailLog::factory()->create([
-        'mailable_type' => Invoice::class,
+        'mailable_type' => (new Invoice)->getMorphClass(),
         'mailable_id' => $invoice->id,
         'token' => 'tok-valid',
     ]);

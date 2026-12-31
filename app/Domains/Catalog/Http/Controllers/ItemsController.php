@@ -87,7 +87,7 @@ class ItemsController extends Controller
 
         $created = $this->itemService->create(
             $request->getItemPayload(),
-            $request->input('taxes', []),
+            $request->input('taxes') ?? [],
             $companyId,
             $creatorId,
             $request->input('customFields'),
@@ -111,7 +111,7 @@ class ItemsController extends Controller
         $updated = $this->itemService->update(
             $item,
             $request->getItemPayload(),
-            $request->input('taxes', []),
+            $request->input('taxes') ?? [],
             $companyId,
             $request->input('customFields'),
         );

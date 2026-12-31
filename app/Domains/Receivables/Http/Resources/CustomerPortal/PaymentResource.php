@@ -7,6 +7,7 @@ use App\Domains\Contacts\Http\Resources\CustomerPortal\CustomerResource;
 use App\Domains\Metadata\Http\Resources\CustomerPortal\CustomFieldValueResource;
 use App\Domains\Money\Http\Resources\CustomerPortal\CurrencyResource;
 use App\Domains\Sales\Http\Resources\CustomerPortal\InvoiceResource;
+use App\Domains\Sales\Models\Invoice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -130,7 +131,9 @@ class PaymentResource extends JsonResource
             'invoice_id' => $allocation->invoice_id,
             'amount' => $allocation->amount,
             'base_amount' => $allocation->base_amount,
-            'invoice' => $allocation->invoice ? new InvoiceResource($allocation->invoice) : null,
+            'invoice' => $allocation->invoice && $allocation->invoice->status !== Invoice::STATUS_DRAFT
+                ? new InvoiceResource($allocation->invoice)
+                : null,
         ]);
     }
 }

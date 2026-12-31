@@ -10,7 +10,6 @@ use App\Domains\Accounts\Models\RolePreset;
 use App\Domains\Accounts\Models\User;
 use App\Facades\Hashids;
 use App\Support\Hashids\HashidConnection;
-use Illuminate\Support\Str;
 use Silber\Bouncer\BouncerFacade;
 use Silber\Bouncer\Database\Role;
 
@@ -68,7 +67,7 @@ class CompanyService
     {
         $company = Company::query()->create($attributes + [
             'owner_id' => $owner->id,
-            'slug' => Str::slug((string) ($attributes['name'] ?? '')),
+            'slug' => Company::freeSlug((string) ($attributes['name'] ?? '')),
         ]);
 
         $company->unique_hash = Hashids::connection(HashidConnection::Company->value)->encode($company->id);

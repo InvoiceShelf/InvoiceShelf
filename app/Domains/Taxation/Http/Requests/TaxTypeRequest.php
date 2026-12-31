@@ -3,6 +3,7 @@
 namespace App\Domains\Taxation\Http\Requests;
 
 use App\Domains\Taxation\Models\TaxType;
+use App\Support\Http\ChecksForUpdate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -18,6 +19,8 @@ use Illuminate\Validation\Validator;
  */
 class TaxTypeRequest extends FormRequest
 {
+    use ChecksForUpdate;
+
     /**
      * Access is settled by the tax-type policy in the controller.
      */
@@ -34,10 +37,7 @@ class TaxTypeRequest extends FormRequest
         $name = Rule::unique('tax_types')
             ->where('type', TaxType::TYPE_GENERAL)
             ->where('company_id', $this->header('company'));
-
-        // Quirk kept as is: only PUT excuses the edited row from the name
-        // check. A PATCH would collide with its own stored name.
-        if ($this->isMethod('PUT')) {
+        if ($this->isUpdate()) {
             $name->ignore($this->route('tax_type')->id);
         }
 
@@ -226,6 +226,6 @@ class TaxTypeRequest extends FormRequest
 
     private function isEdit(): bool
     {
-        return $this->isMethod('PUT') || $this->isMethod('PATCH');
+        return $this->isUpdate();
     }
 }

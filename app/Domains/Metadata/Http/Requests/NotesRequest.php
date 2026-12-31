@@ -2,6 +2,7 @@
 
 namespace App\Domains\Metadata\Http\Requests;
 
+use App\Support\Http\ChecksForUpdate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,6 +16,8 @@ use Illuminate\Validation\Rule;
  */
 class NotesRequest extends FormRequest
 {
+    use ChecksForUpdate;
+
     /**
      * Every caller is welcome here; the controller is what consults the gate.
      */
@@ -30,7 +33,7 @@ class NotesRequest extends FormRequest
     {
         $company = $this->header('company');
 
-        $nameIsFree = $this->isMethod('PUT')
+        $nameIsFree = $this->isUpdate()
             ? Rule::unique('notes')
                 ->ignore($this->route('note')->id)
                 ->where('type', $this->type)

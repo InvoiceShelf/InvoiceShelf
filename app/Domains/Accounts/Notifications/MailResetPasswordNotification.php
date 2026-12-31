@@ -2,6 +2,7 @@
 
 namespace App\Domains\Accounts\Notifications;
 
+use App\Support\Urls\AppUrl;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -39,7 +40,7 @@ class MailResetPasswordNotification extends ResetPassword
      */
     public function toMail($notifiable): MailMessage
     {
-        $resetUrl = url('/reset-password/'.$this->token);
+        $resetUrl = AppUrl::to('/reset-password/'.$this->token);
 
         return (new MailMessage)
             ->subject('Reset Password Notification')

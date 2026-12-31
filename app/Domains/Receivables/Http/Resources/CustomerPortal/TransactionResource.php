@@ -4,6 +4,7 @@ namespace App\Domains\Receivables\Http\Resources\CustomerPortal;
 
 use App\Domains\Accounts\Http\Resources\CustomerPortal\CompanyResource;
 use App\Domains\Sales\Http\Resources\CustomerPortal\InvoiceResource;
+use App\Domains\Sales\Models\Invoice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -39,7 +40,7 @@ class TransactionResource extends JsonResource
             'transaction_date' => $transaction->transaction_date,
             'invoice_id' => $transaction->invoice_id,
             'invoice' => $this->when(
-                $transaction->invoice()->exists(),
+                $transaction->invoice()->where('status', '<>', Invoice::STATUS_DRAFT)->exists(),
                 fn () => new InvoiceResource($transaction->invoice)
             ),
             'company' => $this->when(

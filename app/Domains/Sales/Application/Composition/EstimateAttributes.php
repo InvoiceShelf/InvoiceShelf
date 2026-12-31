@@ -42,7 +42,21 @@ final class EstimateAttributes
             $perItemDiscount
         );
 
-        return array_merge(Arr::except($input, ['items', 'taxes', 'customFields']), [
+        return array_merge(Arr::only($input, [
+            'estimate_date',
+            'expiry_date',
+            'estimate_number',
+            'customer_id',
+            'template_name',
+            'reference_number',
+            'notes',
+            'discount',
+            'discount_type',
+            'discount_val',
+            'tax_included',
+            'sales_tax_type',
+            'sales_tax_address_type',
+        ]), [
             'creator_id' => $creatorId,
             'status' => array_key_exists('estimateSend', $input) ? Estimate::STATUS_SENT : Estimate::STATUS_DRAFT,
             'company_id' => $companyId,

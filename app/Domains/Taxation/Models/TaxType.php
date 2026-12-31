@@ -112,9 +112,7 @@ class TaxType extends Model
     /**
      * Translate the listing's query string into query conditions.
      *
-     * The order matters for the id filter: `whereTaxType` contributes an OR
-     * clause, and it is only harmless because it lands first, where Eloquent
-     * strips the leading boolean. Everything after it ANDs as expected.
+     * Every filter narrows the query in place, the id filter included.
      */
     public function scopeApplyFilters(Builder $query, array $filters): void
     {
@@ -159,7 +157,7 @@ class TaxType extends Model
 
     public function scopeWhereTaxType(Builder $query, int $tax_type_id): void
     {
-        $query->orWhere('id', $tax_type_id);
+        $query->where('tax_types.id', $tax_type_id);
     }
 
     public function scopeWhereTransactionType(Builder $query, string $transaction_type): void

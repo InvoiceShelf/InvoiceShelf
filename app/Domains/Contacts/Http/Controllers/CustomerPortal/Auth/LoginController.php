@@ -6,6 +6,7 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Contacts\Http\Requests\CustomerPortal\CustomerLoginRequest;
 use App\Domains\Contacts\Models\Customer;
 use App\Platform\Http\Controller;
+use App\Support\CustomerSession;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -46,6 +47,7 @@ class LoginController extends Controller
         }
 
         auth()->guard('customer')->login($customer);
+        CustomerSession::remember($customer);
 
         return response()->json([
             'success' => true,

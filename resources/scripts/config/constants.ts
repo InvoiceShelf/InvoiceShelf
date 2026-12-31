@@ -55,6 +55,7 @@ export const LS_KEYS = {
   AUTH_TOKEN: 'auth.token',
   INSTALL_AUTH_TOKEN: 'install.auth.token',
   INSTALL_SELECTED_COMPANY: 'install.selectedCompany',
+  INSTALLATION_TOKEN: 'install.installationToken',
   SELECTED_COMPANY: 'selectedCompany',
   IS_ADMIN_MODE: 'isAdminMode',
   SIDEBAR_COLLAPSED: 'sidebarCollapsed',

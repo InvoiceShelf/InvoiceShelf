@@ -4,6 +4,7 @@ namespace App\Domains\Contacts\Http\Requests\CustomerPortal;
 
 use App\Domains\Contacts\Models\Address;
 use App\Rules\IdnEmail;
+use App\Support\RequestRows;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -51,7 +52,7 @@ class CustomerProfileRequest extends FormRequest
     {
         $rules = [
             'name' => ['nullable'],
-            'password' => ['nullable', 'min:8'],
+            'password' => ['nullable', 'string', 'min:8'],
             'email' => ['nullable', new IdnEmail, $this->emailIsFree()],
         ];
 
@@ -112,7 +113,7 @@ class CustomerProfileRequest extends FormRequest
     private function emailIsFree(): Unique
     {
         return Rule::unique('customers')
-            ->where('company_id', $this->header('company'))
+            ->where('company_id', $this->user()->company_id)
             ->ignore(auth()->id(), 'id');
     }
 
@@ -133,8 +134,6 @@ class CustomerProfileRequest extends FormRequest
             return null;
         }
 
-        return collect($submitted)
-            ->merge(['type' => $type])
-            ->toArray();
+        return [...RequestRows::address($submitted), 'type' => $type];
     }
 }

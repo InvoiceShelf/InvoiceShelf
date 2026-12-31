@@ -57,7 +57,7 @@ class UsersController extends Controller
     {
         DB::transaction(function () use ($request, $user): void {
             if (! $request->has('companies')) {
-                $user->update($request->accountAttributes());
+                $this->members->updateAccount($user, $request->accountAttributes());
 
                 return;
             }

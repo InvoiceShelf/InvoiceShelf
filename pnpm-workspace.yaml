@@ -10,5 +10,11 @@ allowBuilds:
 
 # Replaces the dead package.json "resolutions" field (npm/pnpm read "overrides").
 overrides:
-  brace-expansion: ^5.0.6
-  postcss: ^8.5.10
+  brace-expansion: ^5.0.12
+  postcss: ^8.5.23
+  cross-spawn: ^7.1.1
+  minimatch: ^11.0.8
+  semver: ^7.8.6
+  "@humanfs/node": ^0.16.8
+  "@tailwindcss/typography>postcss-selector-parser": ^6.1.6
+  "eslint-plugin-vue>postcss-selector-parser": ^7.1.8

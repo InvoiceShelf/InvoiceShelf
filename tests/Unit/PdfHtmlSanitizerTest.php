@@ -70,3 +70,23 @@ it('strips on* event handler attributes from allowed tags', function () {
     expect($out)->not->toContain('onload')->not->toContain('onclick')->not->toContain('alert');
     expect($out)->toContain('click me');
 });
+
+it('keeps no attribute a renderer could turn into a request', function (string $attribute) {
+    $html = PdfHtmlSanitizer::sanitize('<table '.$attribute.'><tr '.$attribute.'><td '.$attribute.'>Text</td></tr></table><ol '.$attribute.'><li>One</li></ol>');
+
+    expect($html)->toContain('Text')->not->toContain('evil.example')->not->toContain('url(');
+})->with([
+    'background="http://evil.example/a.png"',
+    'bgcolor="red; background-image: url(http://evil.example/a.png)"',
+    'width="1px; background-image: url(http://evil.example/a.png)"',
+    'align="left; background: url(http://evil.example/a.png)"',
+    'type="1; background: url(http://evil.example/a.png)"',
+    'lowsrc="http://evil.example/a.png"',
+    'data-src="http://evil.example/a.png"',
+    "valign=\"top\n; background: url(http://evil.example/a.png)\"",
+]);
+
+it('keeps the attributes a table needs', function () {
+    expect(PdfHtmlSanitizer::sanitize('<table width="100%" border="1"><tr><td align="right" bgcolor="#eee" colspan="2">Text</td></tr></table>'))
+        ->toContain('width="100%"', 'border="1"', 'align="right"', 'bgcolor="#eee"', 'colspan="2"');
+});

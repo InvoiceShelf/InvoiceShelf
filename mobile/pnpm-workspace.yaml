@@ -11,3 +11,8 @@ nodeLinker: hoisted
 # prebuilt libvips binary, without which icon and splash generation cannot run.
 allowBuilds:
   sharp: true
+
+# Patched versions of packages that only the build tools above pull in.
+overrides:
+  cross-spawn: ^7.1.1
+  tar: ^8.2.1

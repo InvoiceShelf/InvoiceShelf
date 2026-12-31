@@ -5,6 +5,6 @@ use App\Domains\Contacts\Http\Controllers\CustomerPortal\Auth\ResetPasswordContr
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function (): void {
-    Route::post('password/email', [ForgotPasswordController::class, 'sendResetLinkEmail']);
-    Route::post('reset/password', [ResetPasswordController::class, 'reset'])->name('customer.password.reset');
+    Route::post('password/email', [ForgotPasswordController::class, 'sendResetLinkEmail'])->middleware('throttle:10,2,portal-forgot');
+    Route::post('reset/password', [ResetPasswordController::class, 'reset'])->middleware('throttle:10,2,portal-reset')->name('customer.password.reset');
 });

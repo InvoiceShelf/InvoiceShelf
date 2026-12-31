@@ -40,7 +40,7 @@ class CreateBackupJob implements ShouldQueue
             $job->disableSignals();
         }
 
-        $option = $this->data['option'];
+        $option = $this->data['option'] ?? null;
 
         if ($option === 'only-db') {
             $job->dontBackupFilesystem();

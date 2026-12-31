@@ -20,8 +20,19 @@ class PurchaseAttachmentService
 
         $media = $document->addMedia($file)
             ->usingFileName(SafeFileName::forUpload($file))
-            ->toMediaCollection('purchase_documents');
+            ->toMediaCollection('purchase_documents', $this->disk());
 
         return $media;
+    }
+
+    /**
+     * The disk the administrator chose for uploads, unless that is the public
+     * one: a supplier's bill has no place where its address opens it.
+     */
+    private function disk(): string
+    {
+        $chosen = (string) config('media-library.disk_name');
+
+        return $chosen === 'public' ? 'local' : $chosen;
     }
 }

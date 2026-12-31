@@ -2,6 +2,7 @@
 
 namespace App\Domains\Contacts\Http\Controllers\CustomerPortal\Auth;
 
+use App\Domains\Accounts\Models\Company;
 use App\Platform\Http\Controller;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Auth\Events\PasswordReset;
@@ -88,5 +89,14 @@ class ResetPasswordController extends Controller
     protected function sendResetFailedResponse(Request $request, $response)
     {
         return response('Failed, Invalid Token.', Response::HTTP_FORBIDDEN);
+    }
+
+    /**
+     * The customer of the company whose portal the form belongs to.
+     */
+    protected function credentials(Request $request)
+    {
+        return $request->only('email', 'password', 'password_confirmation', 'token')
+            + ['company_id' => Company::idsForPortal($request->route('company'))];
     }
 }

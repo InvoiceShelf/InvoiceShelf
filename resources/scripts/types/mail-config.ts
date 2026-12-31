@@ -8,6 +8,8 @@ export type MailDriver =
 
 export interface MailConfig {
   mail_driver: MailDriver | ''
+  /** The address links in emails start with; only sent for the installation. */
+  app_url?: string
   from_mail: string
   from_name: string
   mail_host: string

@@ -72,13 +72,11 @@ class CompanyInvitation extends Model
     }
 
     /**
-     * Scope to invitations for a specific user (by user_id or email).
+     * Scope to invitations addressed to this account. The email alone is not
+     * enough: anybody can register or change to an address.
      */
     public function scopeForUser(Builder $query, User $user): void
     {
-        $query->where(function (Builder $q) use ($user) {
-            $q->where('user_id', $user->id)
-                ->orWhere('email', $user->email);
-        });
+        $query->where('user_id', $user->id);
     }
 }

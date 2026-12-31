@@ -4,6 +4,7 @@ namespace App\Adapters\Accounts;
 
 use App\Domains\Accounts\Contracts\CompanyAddressWriter;
 use App\Domains\Accounts\Models\Company;
+use App\Support\RequestRows;
 
 class EloquentCompanyAddressWriter implements CompanyAddressWriter
 {
@@ -11,7 +12,7 @@ class EloquentCompanyAddressWriter implements CompanyAddressWriter
     {
         $company->address()->updateOrCreate(
             ['company_id' => $company->id],
-            $attributes,
+            RequestRows::address($attributes),
         );
     }
 }

@@ -521,8 +521,7 @@ class Invoice extends Model implements HasMedia
      * Falsy entries are dropped up front, so a filter sent as an empty string,
      * a zero or a null is the same as one that was never sent at all. Order is
      * load-bearing: the clauses land in the query in the order written here,
-     * and the document-id filter contributes an OR, which makes everything
-     * queued before it part of that alternative.
+     * and every filter narrows the query in place.
      */
     public function scopeApplyFilters($query, array $filters)
     {
@@ -571,11 +570,11 @@ class Invoice extends Model implements HasMedia
     }
 
     /**
-     * Widen a listing to also take in one specific document.
+     * Narrow a listing to one specific document.
      */
     public function scopeWhereInvoice($query, $invoice_id)
     {
-        $query->orWhere('id', $invoice_id);
+        $query->where('invoices.id', $invoice_id);
     }
 
     /**

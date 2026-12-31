@@ -139,7 +139,7 @@ class MembersController extends Controller
                 ->toArray();
 
             if ($targets) {
-                $this->memberService->delete($targets);
+                $this->memberService->delete($targets, (int) $request->header('company'), $request->user());
             }
         }
 

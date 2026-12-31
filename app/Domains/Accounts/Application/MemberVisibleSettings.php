@@ -52,13 +52,9 @@ class MemberVisibleSettings
         return CompanySetting::getSettings(array_values($readable), $companyId);
     }
 
-    /**
-     * Whether the application keeps this preference itself, so that no request
-     * may write it.
-     */
     public function isKeptByTheApplication(string $key): bool
     {
-        return in_array($key, self::KEPT_BY_THE_APPLICATION, true);
+        return in_array(strtolower($key), self::KEPT_BY_THE_APPLICATION, true);
     }
 
     /**
@@ -66,6 +62,15 @@ class MemberVisibleSettings
      */
     public function isPrivate(string $key): bool
     {
+        // MySQL and MariaDB match names without regard to case, accents or
+        // trailing spaces, so a name written any other way than the
+        // application writes its own could still reach a private row.
+        if (preg_match('/\A[A-Za-z0-9_.\-]+\z/', $key) !== 1) {
+            return true;
+        }
+
+        $key = strtolower($key);
+
         return str_starts_with($key, self::MODULE_PREFIX)
             || in_array($key, $this->mailConfigurator->getCompanySettingKeys(), true);
     }

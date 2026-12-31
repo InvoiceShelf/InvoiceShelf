@@ -98,11 +98,11 @@ class ExpenseCategory extends Model
     }
 
     /**
-     * Widen a listing to also take in one specific heading.
+     * Narrow a listing to one specific heading.
      */
     public function scopeWhereCategory(Builder $query, int $category_id): void
     {
-        $query->orWhere('id', $category_id);
+        $query->where('expense_categories.id', $category_id);
     }
 
     /**
@@ -118,8 +118,7 @@ class ExpenseCategory extends Model
     /**
      * Run every listed filter that carries a value.
      *
-     * Order is load-bearing: the heading filter contributes an OR, which makes
-     * whatever follows it part of that alternative. A filter sent as an empty
+     * Every filter narrows the query in place. A filter sent as an empty
      * string, a zero or a null counts as not sent at all. Note that the
      * company filter only decides *whether* to scope by company -- which
      * company is taken from the request header, not from the value sent.

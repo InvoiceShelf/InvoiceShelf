@@ -8,6 +8,7 @@ use App\Domains\Receivables\Models\Payment;
 use App\Platform\Mail\Models\EmailLog;
 use App\Platform\Operations\Installation\Application\InstallationState;
 use App\Platform\Operations\Models\Setting;
+use App\Support\Urls\AppUrl;
 use App\Support\Urls\CustomerUrl;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Testing\TestResponse;
@@ -71,7 +72,7 @@ test('without a portal host every link and page stays where it was', function ()
     [$url, $token] = sendPaymentLink();
 
     expect(CustomerUrl::separate())->toBeFalse()
-        ->and($url)->toBe(route('payment', ['email_log' => $token]));
+        ->and($url)->toBe(AppUrl::route('payment', ['email_log' => $token]));
 
     passesHostCheck(get(STAFF_HOST_URL.'/login'));
     passesHostCheck(get(STAFF_HOST_URL.'/customer/payments/view/'.$token));

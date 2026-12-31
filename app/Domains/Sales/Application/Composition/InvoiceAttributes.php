@@ -45,7 +45,23 @@ final class InvoiceAttributes
             $perItemDiscount
         );
 
-        return array_merge(Arr::except($input, ['items', 'taxes', 'customFields']), [
+        return array_merge(Arr::only($input, [
+            'invoice_date',
+            'due_date',
+            'invoice_number',
+            'reminders_paused',
+            'payment_link',
+            'customer_id',
+            'template_name',
+            'reference_number',
+            'notes',
+            'discount',
+            'discount_type',
+            'discount_val',
+            'tax_included',
+            'sales_tax_type',
+            'sales_tax_address_type',
+        ]), [
             'creator_id' => $creatorId,
             'type' => Invoice::TYPE_INVOICE,
             'related_invoice_id' => null,

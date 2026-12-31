@@ -5,7 +5,7 @@ namespace App\Domains\Accounts\Http\Controllers\Auth;
 use App\Platform\Http\Controller;
 use Illuminate\Foundation\Auth\SendsPasswordResetEmails as IssuesResetLinks;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Password;
 
 /**
  * Mails a staff account a link for choosing a new password.
@@ -24,11 +24,6 @@ class ForgotPasswordController extends Controller
     use IssuesResetLinks;
 
     /**
-     * Every reason a link might not go out collapses into this one sentence.
-     */
-    private const UNDELIVERABLE = 'Email could not be sent to this email address.';
-
-    /**
      * Confirm that a link reached the mailer.
      *
      * The broker's own status key rides along in `data`, which is what the
@@ -42,17 +37,14 @@ class ForgotPasswordController extends Controller
     }
 
     /**
-     * Report that no link went out.
-     *
-     * Quirk kept as is: this refusal is a probing oracle. An address nobody
-     * holds fails here while a known address succeeds, so the difference
-     * between 403 and 200 tells a caller which staff addresses exist. The
-     * throttle on the route is the only thing narrowing that.
+     * No link went out.
      *
      * @param  string  $response
      */
     protected function sendResetLinkFailedResponse(Request $request, $response)
     {
-        return response()->json(['error' => self::UNDELIVERABLE], Response::HTTP_FORBIDDEN);
+        // The same answer whether or not the address has an account, so the
+        // form cannot be used to find out which addresses do.
+        return $this->sendResetLinkResponse($request, Password::RESET_LINK_SENT);
     }
 }

@@ -881,7 +881,7 @@ test('two first sign-ins of different accounts for one user at once link only on
 });
 
 test('deleting a user deletes their identities', function () {
-    $member = User::factory()->create();
+    $member = User::factory()->create(['role' => 'user']);
     $member->companies()->attach(seededAdmin()->companies()->first()->id);
     linkOidc($member);
     $other = User::factory()->create();

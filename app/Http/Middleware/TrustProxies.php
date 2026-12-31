@@ -40,7 +40,7 @@ class TrustProxies extends FrameworkTrustProxies
      */
     protected function proxies()
     {
-        $this->proxies = env('TRUSTED_PROXIES', '*');
+        $this->proxies = config('trustedproxy.proxies', '*');
 
         return $this->proxies;
     }

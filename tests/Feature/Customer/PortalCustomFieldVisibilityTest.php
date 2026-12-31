@@ -42,7 +42,7 @@ test('the portal shows a printed answer and withholds an internal one', function
         'placement' => 'internal',
     ]);
 
-    $invoice = Invoice::factory()->create([
+    $invoice = Invoice::factory()->sent()->create([
         'customer_id' => $this->customer->id,
         'company_id' => $this->customer->company_id,
     ]);

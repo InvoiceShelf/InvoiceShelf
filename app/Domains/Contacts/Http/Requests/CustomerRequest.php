@@ -5,6 +5,8 @@ namespace App\Domains\Contacts\Http\Requests;
 use App\Domains\Contacts\Models\Address;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
 use App\Rules\IdnEmail;
+use App\Support\Http\ChecksForUpdate;
+use App\Support\RequestRows;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
@@ -19,6 +21,7 @@ use Illuminate\Validation\Validator;
  */
 class CustomerRequest extends FormRequest
 {
+    use ChecksForUpdate;
     use ValidatesCustomFields;
 
     /**
@@ -96,6 +99,7 @@ class CustomerRequest extends FormRequest
             $rules[$field] = ['nullable'];
         }
 
+        $rules['password'] = ['nullable', 'string'];
         $rules['enable_portal'] = ['boolean'];
         $rules['reminders_paused'] = ['sometimes', 'boolean'];
         $rules['currency_id'] = ['nullable'];
@@ -181,7 +185,7 @@ class CustomerRequest extends FormRequest
     {
         $unclaimed = Rule::unique('customers')->where('company_id', $this->header('company'));
 
-        if ($this->email != null && $this->isMethod('PUT')) {
+        if ($this->email != null && $this->isUpdate()) {
             $unclaimed->ignore($this->route('customer')->id);
         }
 
@@ -202,6 +206,6 @@ class CustomerRequest extends FormRequest
             return null;
         }
 
-        return array_merge($block, ['type' => $type]);
+        return [...RequestRows::address($block), 'type' => $type];
     }
 }

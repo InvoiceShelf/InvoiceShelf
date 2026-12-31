@@ -78,7 +78,7 @@ test('update member using a form request', function () {
 
 test('deletes a member belonging to the current company', function () {
     $companyId = User::where('role', 'super admin')->first()->companies()->first()->id;
-    $user = User::factory()->create();
+    $user = User::factory()->create(['role' => 'user']);
     $user->companies()->attach($companyId);
 
     postJson('/api/v1/members/delete', ['users' => [$user->id]])->assertOk();

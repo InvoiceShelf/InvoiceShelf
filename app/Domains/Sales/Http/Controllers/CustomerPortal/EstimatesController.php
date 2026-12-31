@@ -67,7 +67,11 @@ class EstimatesController extends Controller
     {
         $contact = Auth::guard('customer')->id();
 
-        $estimate = $company->estimates()->whereCustomer($contact)->where('id', $id)->first();
+        $estimate = $company->estimates()
+            ->whereCustomer($contact)
+            ->where('status', '<>', Estimate::STATUS_DRAFT)
+            ->where('id', $id)
+            ->first();
 
         if ($estimate === null) {
             return response()->json(['error' => 'estimate_not_found'], Response::HTTP_NOT_FOUND);

@@ -69,10 +69,10 @@ test('revoking one client leaves the user\'s other clients alone', function () {
 
 test('deleting a member revokes every grant they gave', function () {
     Event::fake([UserAccessRevoked::class]);
-    $member = User::factory()->create();
+    $member = User::factory()->create(['role' => 'user']);
     $ids = grantFor($member->id, (string) Str::uuid());
 
-    app(MemberService::class)->delete([$member->id]);
+    app(MemberService::class)->delete([$member->id], 0, User::factory()->create());
 
     expect(grantRevoked($ids))->toBeTrue();
     Event::assertDispatched(UserAccessRevoked::class, fn ($event) => $event->userId === $member->id);

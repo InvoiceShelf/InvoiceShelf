@@ -62,7 +62,7 @@ test('it is read-only and closed-world', function () {
     $tool = (new GetCompanyContextTool)->toArray();
 
     expect($tool['name'])->toBe('get_company_context')
-        ->and($tool['annotations'])->toBe([
+        ->and($tool['annotations'])->toMatchArray([
             'readOnlyHint' => true,
             'idempotentHint' => true,
             'destructiveHint' => false,

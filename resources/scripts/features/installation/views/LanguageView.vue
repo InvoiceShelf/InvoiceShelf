@@ -26,6 +26,23 @@
         />
       </BaseInputGroup>
 
+      <div class="mt-6">
+        <BaseInputGroup
+          :label="$t('wizard.installation_token')"
+          :help-text="$t('wizard.installation_token_desc')"
+          :error="tokenError"
+          required
+        >
+          <BaseInput
+            v-model.trim="installationToken"
+            type="password"
+            name="installation_token"
+            autocomplete="off"
+            :invalid="Boolean(tokenError)"
+          />
+        </BaseInputGroup>
+      </div>
+
       <BaseButton
         type="submit"
         :loading="isSaving"
@@ -42,11 +59,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { required, helpers } from '@vuelidate/validators'
 import useVuelidate from '@vuelidate/core'
+import { LS_KEYS } from '@/scripts/config/constants'
+import * as localStore from '@/scripts/utils/local-storage'
 import { installClient } from '../../../api/install-client'
 import { useInstallationFeedback } from '../use-installation-feedback'
 
@@ -75,6 +94,15 @@ const STORAGE_KEY = 'install_language'
 const isFetchingInitialData = ref<boolean>(true)
 const isSaving = ref<boolean>(false)
 const languages = ref<LanguageOption[]>([])
+
+const tokenError = ref('')
+const installationToken = ref(localStore.get<string>(LS_KEYS.INSTALLATION_TOKEN) ?? '')
+
+// Not on the input event: that one arrives before the new value does.
+watch(installationToken, (token) => {
+  tokenError.value = ''
+  localStore.set(LS_KEYS.INSTALLATION_TOKEN, token.trim())
+})
 
 const formData = reactive<{ language: string }>({
   language: localStorage.getItem(STORAGE_KEY) ?? 'en',
@@ -111,6 +139,10 @@ async function onLanguageChange(code: string): Promise<void> {
   }
 }
 
+function isRefusedToken(error: unknown): boolean {
+  return (error as { response?: { status?: number } })?.response?.status === 403
+}
+
 async function next(): Promise<void> {
   v$.value.$touch()
   if (v$.value.$invalid) return
@@ -120,7 +152,17 @@ async function next(): Promise<void> {
     // Persist the choice client-side so a page reload mid-wizard doesn't
     // lose the language. The DB doesn't exist yet at this step.
     localStorage.setItem(STORAGE_KEY, formData.language)
+    // A wrong token would only come out at the database step, where there is
+    // no field to correct it.
+    await installClient.post('/api/v1/installation/token')
     await router.push({ name: 'installation.requirements' })
+  } catch (error: unknown) {
+    if (!isRefusedToken(error)) {
+      showRequestError(error)
+      return
+    }
+
+    tokenError.value = t('wizard.installation_token_invalid')
   } finally {
     isSaving.value = false
   }

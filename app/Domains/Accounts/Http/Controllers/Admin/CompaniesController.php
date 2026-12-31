@@ -10,6 +10,7 @@ use App\Domains\Accounts\Http\Resources\CompanyResource;
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\RolePreset;
 use App\Platform\Http\Controller;
+use App\Support\SafeOrderBy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Silber\Bouncer\Database\Role;
@@ -29,7 +30,7 @@ class CompaniesController extends Controller
                 $query->where('name', 'like', '%'.$request->search.'%');
             })
             ->when($request->has('orderByField') && $request->has('orderBy'), function ($query) use ($request) {
-                $query->orderBy($request->orderByField, $request->orderBy);
+                SafeOrderBy::apply($query, $request->orderByField, $request->orderBy, 'name');
             }, function ($query) {
                 $query->orderBy('name', 'asc');
             })

@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 use Silber\Bouncer\Database\Role;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -331,5 +332,39 @@ class Company extends Model implements HasMedia
     private function logoMedia()
     {
         return $this->getMedia('logo')->first();
+    }
+
+    /**
+     * The companies the customer portal address of a request stands for.
+     *
+     * @return array<int, int>
+     */
+    public static function idsForPortal(mixed $company): array
+    {
+        return $company instanceof self
+            ? [$company->id]
+            : self::query()->where('slug', (string) $company)->pluck('id')->all();
+    }
+
+    /**
+     * A portal address made from the name that no other company answers to.
+     */
+    public static function freeSlug(string $name, int|string|null $except = null): string
+    {
+        $slug = $base = Str::slug($name);
+
+        // Of two companies that got the same address before, the portal answers
+        // for the older one, so links to it keep working and the other moves.
+        $current = $except === null ? null : self::query()->whereKey($except)->value('slug');
+        $taken = fn (string $slug): bool => self::query()
+            ->where('slug', $slug)
+            ->when($except, fn ($query) => $slug === $current ? $query->where('id', '<', $except) : $query->whereKeyNot($except))
+            ->exists();
+
+        for ($suffix = 2; $taken($slug); $suffix++) {
+            $slug = $base.'-'.$suffix;
+        }
+
+        return $slug;
     }
 }

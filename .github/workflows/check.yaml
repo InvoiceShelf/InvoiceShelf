@@ -111,11 +111,71 @@ jobs:
               # flag, so all serially-run groups share the one serial-only tag.
               run: php artisan test --parallel --exclude-group=serial-only
 
-            - name: Apply module, architecture and isolated tests ${{ matrix.php-version }} (serial)
+            - name: Apply module, architecture, installer and isolated tests ${{ matrix.php-version }} (serial)
               run: |
                   php artisan test --group=modules
                   php artisan test --group=architecture
+                  php artisan test --group=installer
                   php artisan test --group=isolated
+
+    # A filter that is harmless on SQLite can leak or fail on the engines people
+    # run, so what keeps companies apart is tested on those as well.
+    security_databases:
+        name: Security tests on ${{ matrix.name }}
+        needs: [php_syntax_errors, changes]
+        if: needs.changes.outputs.php == 'true'
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: MariaDB
+                      connection: mariadb
+                      image: mariadb:11
+                      port: 3306
+                      username: root
+                      health: healthcheck.sh --connect --innodb_initialized
+                    - name: PostgreSQL
+                      connection: pgsql
+                      image: postgres:18
+                      port: 5432
+                      username: postgres
+                      health: pg_isready -U postgres
+        services:
+            database:
+                image: ${{ matrix.image }}
+                env:
+                    MARIADB_ROOT_PASSWORD: test-only-password
+                    MARIADB_DATABASE: invoiceshelf_test
+                    POSTGRES_PASSWORD: test-only-password
+                    POSTGRES_DB: invoiceshelf_test
+                ports:
+                    - ${{ matrix.port }}:${{ matrix.port }}
+                options: >-
+                    --health-cmd="${{ matrix.health }}"
+                    --health-interval=10s
+                    --health-timeout=5s
+                    --health-retries=10
+        env:
+            DB_CONNECTION: ${{ matrix.connection }}
+            DB_HOST: 127.0.0.1
+            DB_PORT: ${{ matrix.port }}
+            DB_DATABASE: invoiceshelf_test
+            DB_USERNAME: ${{ matrix.username }}
+            DB_PASSWORD: test-only-password
+        steps:
+            - uses: actions/checkout@v6
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  extensions: bcmath, curl, dom, gd, imagick, json, libxml, mbstring, pcntl, pdo, pdo_mysql, pdo_pgsql, zip
+                  coverage: none
+            - uses: ramsey/composer-install@4.0.0
+            - name: Run the security tests
+              run: |
+                  cp .env.example .env
+                  php artisan key:generate --no-interaction
+                  php artisan test --group=security
 
     money_postgres:
         name: PostgreSQL money conversion

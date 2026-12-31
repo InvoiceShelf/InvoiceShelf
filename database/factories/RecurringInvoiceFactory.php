@@ -22,7 +22,7 @@ class RecurringInvoiceFactory extends Factory
     public function definition(): array
     {
         return [
-            'starts_at' => $this->faker->iso8601(),
+            'starts_at' => $this->faker->dateTime()->format('Y-m-d H:i:s'),
             'send_automatically' => false,
             'status' => $this->faker->randomElement(['ON_HOLD', 'ACTIVE']),
             'tax_per_item' => 'NO',

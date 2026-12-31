@@ -297,15 +297,14 @@ class Estimate extends Model implements HasMedia
     }
 
     /**
-     * Pull one specific offer back into the result set.
+     * Narrow to one specific offer.
      *
-     * This is an OR against an unqualified `id`, not a narrowing filter — it
-     * adds the row to whatever the other filters matched rather than
-     * intersecting with them. Preserved deliberately.
+     * A plain, table-qualified where(): an OR here would let the id escape
+     * any company scope queued before it.
      */
     public function scopeWhereEstimate($query, $estimate_id)
     {
-        return $query->orWhere('id', $estimate_id);
+        return $query->where('estimates.id', $estimate_id);
     }
 
     /**

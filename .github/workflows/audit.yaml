@@ -1,0 +1,60 @@
+name: Dependency audit
+
+# Fails when a dependency in a lockfile has a published vulnerability: when a
+# lockfile changes, and every day for the ones published since.
+on:
+    push:
+        branches-ignore:
+            - 'translations'
+        paths:
+            - '**/composer.lock'
+            - '**/pnpm-lock.yaml'
+            - '.github/workflows/audit.yaml'
+    pull_request:
+        paths:
+            - '**/composer.lock'
+            - '**/pnpm-lock.yaml'
+            - '.github/workflows/audit.yaml'
+    schedule:
+        - cron: '17 5 * * *'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    audit:
+        name: ${{ matrix.ref || 'Lockfiles' }}
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                # GitHub only runs a schedule from the default branch, so the
+                # daily run looks after the 2.x line too.
+                ref: ${{ fromJSON(github.event_name == 'schedule' && '["3.x", "2.x"]' || '[""]') }}
+        steps:
+            - uses: actions/checkout@v6
+              with:
+                  ref: ${{ matrix.ref }}
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  coverage: none
+                  tools: composer
+
+            - uses: pnpm/action-setup@v6
+              with:
+                  package_json_file: package.json
+
+            - name: PHP packages
+              run: composer audit --locked
+
+            - name: JavaScript packages
+              if: always()
+              run: pnpm audit
+
+            # The app itself; its build tools never reach a phone.
+            - name: JavaScript packages of the mobile app
+              if: always() && hashFiles('mobile/pnpm-lock.yaml') != ''
+              run: pnpm audit --prod
+              working-directory: mobile

@@ -131,6 +131,7 @@ test('the operations platform owns installation routes and middleware', function
         'POST api/v1/installation/database/config',
         'POST api/v1/installation/finish',
         'POST api/v1/installation/login',
+        'POST api/v1/installation/token',
         'POST api/v1/installation/wizard-language',
         'POST api/v1/installation/wizard-step',
         'POST installation/session-login',

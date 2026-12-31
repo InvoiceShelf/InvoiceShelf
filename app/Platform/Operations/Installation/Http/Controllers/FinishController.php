@@ -15,6 +15,8 @@ class FinishController extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
+        // The wizard calls this once the database is there, with half of its
+        // steps still to come, so the installation token has to outlive it.
         return response()->json(['success' => true]);
     }
 }

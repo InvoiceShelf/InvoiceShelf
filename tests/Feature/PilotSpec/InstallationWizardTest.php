@@ -4,12 +4,16 @@
 // Spec: platform-operations-spec.md §2–3.
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
     Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
+    File::ensureDirectoryExists(dirname(storage_path('app/installation-token')));
+    File::put(storage_path('app/installation-token'), 'test-installation-token');
+    $this->withHeaders(['X-Installation-Token' => 'test-installation-token']);
     // DatabaseSeeder leaves profile_complete at 0: database created, NOT installed.
 });
 

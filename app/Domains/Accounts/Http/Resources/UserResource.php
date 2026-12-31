@@ -2,10 +2,12 @@
 
 namespace App\Domains\Accounts\Http\Resources;
 
+use App\Domains\Accounts\Models\User;
 use App\Domains\Metadata\Http\Resources\CustomFieldValueResource;
 use App\Domains\Money\Http\Resources\CurrencyResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 /**
  * A staff account as the admin API publishes it.
@@ -25,6 +27,7 @@ class UserResource extends JsonResource
     public function toArray($request): array
     {
         $user = $this->resource;
+        $companies = $this->visibleCompanies($request);
 
         return [
             'id' => $user->id,
@@ -52,13 +55,34 @@ class UserResource extends JsonResource
                 fn () => new CurrencyResource($user->currency)
             ),
             'companies' => $this->when(
-                $user->companies()->exists(),
-                fn () => CompanyResource::collection($user->companies)
+                $companies->isNotEmpty(),
+                fn () => CompanyResource::collection($companies)
             ),
             'fields' => $this->when(
                 $this->fields()->exists(),
                 fn () => CustomFieldValueResource::collection($this->fields)
             ),
         ];
+    }
+
+    /**
+     * The companies the reader may see this person in: all of them on their own
+     * account or for a super admin, and otherwise only the ones the two share.
+     * Colleagues and the authors of documents are read by people from a single
+     * company.
+     */
+    private function visibleCompanies(Request $request): Collection
+    {
+        $reader = $request->user();
+
+        if (! $reader instanceof User) {
+            return collect();
+        }
+
+        if ($reader->is($this->resource) || $reader->isSuperAdmin()) {
+            return $this->resource->companies;
+        }
+
+        return $this->resource->companies->whereIn('id', $reader->companies->modelKeys())->values();
     }
 }

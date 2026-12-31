@@ -7,6 +7,7 @@ use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
 use App\Domains\Receivables\Application\Composition\PaymentAttributes;
 use App\Rules\BelongsToCompany;
+use App\Support\Http\ChecksForUpdate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -19,6 +20,7 @@ use Illuminate\Validation\Validator;
  */
 class PaymentRequest extends FormRequest
 {
+    use ChecksForUpdate;
     use ValidatesCustomFields;
 
     /**
@@ -96,7 +98,7 @@ class PaymentRequest extends FormRequest
     {
         $rule = Rule::unique('customer_payments')->where('company_id', $this->header('company'));
 
-        return $this->isMethod('PUT')
+        return $this->isUpdate()
             ? $rule->ignore($this->route('payment')->id)
             : $rule;
     }
