@@ -13,6 +13,7 @@ use App\Platform\Mcp\Tools\Contacts\UpdateCustomerTool;
 use App\Platform\Mcp\Tools\Purchases\CreateExpenseTool;
 use App\Platform\Mcp\Tools\Purchases\DeleteExpenseTool;
 use App\Platform\Mcp\Tools\Purchases\ListExpenseCategoriesTool;
+use App\Platform\Mcp\Tools\Purchases\ListSuppliersTool;
 use App\Platform\Mcp\Tools\Purchases\SearchExpensesTool;
 use App\Platform\Mcp\Tools\Receivables\DeletePaymentTool;
 use App\Platform\Mcp\Tools\Receivables\GetPaymentTool;
@@ -85,6 +86,7 @@ class InvoiceShelfServer extends Server
         ListRecentPaymentsTool::class,
         GetPaymentTool::class,
         SearchExpensesTool::class,
+        ListSuppliersTool::class,
         ListExpenseCategoriesTool::class,
         GetCompanyStatsTool::class,
         RankTopCustomersTool::class,
