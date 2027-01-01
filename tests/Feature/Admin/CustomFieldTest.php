@@ -4,6 +4,7 @@ use App\Domains\Accounts\Models\User;
 use App\Domains\Metadata\Http\Controllers\CustomFieldsController;
 use App\Domains\Metadata\Http\Requests\CustomFieldRequest;
 use App\Domains\Metadata\Models\CustomField;
+use App\Domains\Metadata\Models\CustomFieldValue;
 use Illuminate\Support\Facades\Artisan;
 use Laravel\Sanctum\Sanctum;
 
@@ -106,3 +107,48 @@ test('a field with no options saves', function (mixed $options) {
     'an empty array, as the editor now sends' => [[]],
     'null, which an older client may still send' => [null],
 ]);
+
+test('rejects non-integer order on create and update', function (mixed $badOrder) {
+    $data = CustomField::factory()->raw(['order' => $badOrder]);
+
+    postJson('api/v1/custom-fields', $data)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['order']);
+
+    $customField = CustomField::factory()->create();
+
+    putJson('api/v1/custom-fields/'.$customField->id, $data)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['order']);
+})->with(['12x', 'abc']);
+
+test('rejects changing model_type or type for a custom field in use', function () {
+    $customField = CustomField::factory()->create([
+        'model_type' => 'Invoice',
+        'type' => 'Input',
+    ]);
+    CustomFieldValue::factory()->create([
+        'custom_field_id' => $customField->id,
+    ]);
+
+    putJson('api/v1/custom-fields/'.$customField->id, CustomField::factory()->raw([
+        'model_type' => 'Estimate',
+        'type' => 'TextArea',
+        'order' => $customField->order,
+    ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['model_type', 'type']);
+
+    expect($customField->fresh())
+        ->model_type->toBe('Invoice')
+        ->type->toBe('Input');
+
+    putJson('api/v1/custom-fields/'.$customField->id, CustomField::factory()->raw([
+        'label' => 'Renamed Label',
+        'model_type' => 'Invoice',
+        'type' => 'Input',
+        'order' => $customField->order,
+    ]))->assertOk();
+
+    expect($customField->fresh()->label)->toBe('Renamed Label');
+});

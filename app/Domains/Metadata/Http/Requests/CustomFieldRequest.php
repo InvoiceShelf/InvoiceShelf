@@ -37,7 +37,7 @@ class CustomFieldRequest extends FormRequest
             'name' => ['required'],
             'label' => ['required'],
             'model_type' => ['required', Rule::in(app(CustomFieldModelCatalog::class)->keys())],
-            'order' => ['required'],
+            'order' => ['required', 'integer'],
             'type' => ['required'],
             'is_required' => ['required', 'boolean'],
             'options' => ['array', 'nullable'],
@@ -72,6 +72,7 @@ class CustomFieldRequest extends FormRequest
             $this->validateDateBounds($validator);
             $this->validatePatternCompiles($validator);
             $this->validateSlugCanBeMinted($validator);
+            $this->validateInUseImmutable($validator);
         });
     }
 
@@ -178,6 +179,32 @@ class CustomFieldRequest extends FormRequest
 
         if (@preg_match(CustomField::compilePattern($pattern), '') === false) {
             $validator->errors()->add('validation.pattern', 'This is not a valid pattern.');
+        }
+    }
+
+    /**
+     * Refuse changing model_type or type on a field that already has stored values.
+     */
+    private function validateInUseImmutable(Validator $validator): void
+    {
+        $customField = $this->route('custom_field');
+
+        if (! $customField instanceof CustomField || ! $customField->in_use) {
+            return;
+        }
+
+        if (! $validator->errors()->has('model_type') && $this->input('model_type') !== $customField->model_type) {
+            $validator->errors()->add(
+                'model_type',
+                'Cannot update model for fields which are already in use.'
+            );
+        }
+
+        if (! $validator->errors()->has('type') && $this->input('type') !== $customField->type) {
+            $validator->errors()->add(
+                'type',
+                'Cannot update type for fields which are already in use.'
+            );
         }
     }
 }
