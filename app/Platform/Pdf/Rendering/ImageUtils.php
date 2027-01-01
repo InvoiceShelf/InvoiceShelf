@@ -37,6 +37,10 @@ class ImageUtils
 
     private static function publicDiskPath(string $url): ?string
     {
+        if (str_contains($url, '\\') || ! self::isOwnHost(parse_url($url, PHP_URL_HOST))) {
+            return null;
+        }
+
         $urlPath = rawurldecode((string) parse_url($url, PHP_URL_PATH));
         $storageUrlPath = self::publicDiskUrlPath();
 
@@ -50,6 +54,31 @@ class ImageUtils
             return null;
         }
 
-        return Storage::disk('public')->path($relative);
+        $root = realpath(Storage::disk('public')->path(''));
+        $file = realpath(Storage::disk('public')->path($relative));
+
+        if ($root === false || $file === false || ! str_starts_with($file, rtrim($root, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR)) {
+            return null;
+        }
+
+        return $file;
+    }
+
+    /**
+     * A relative URL has no host; an absolute one must point at this app or the public disk.
+     */
+    private static function isOwnHost(?string $host): bool
+    {
+        if ($host === null || $host === '') {
+            return true;
+        }
+
+        $hosts = array_filter([
+            parse_url((string) Storage::disk('public')->url(''), PHP_URL_HOST),
+            parse_url((string) config('app.url'), PHP_URL_HOST),
+            parse_url(url('/'), PHP_URL_HOST),
+        ]);
+
+        return in_array(strtolower($host), array_map('strtolower', $hosts), true);
     }
 }

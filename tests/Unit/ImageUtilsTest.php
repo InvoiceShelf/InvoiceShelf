@@ -27,3 +27,11 @@ test('a logo URL whose file is missing gives an empty source instead of an error
     expect(ImageUtils::toBase64Src(url(Storage::disk('public')->url('5/missing.png'))))->toBe('');
     expect(ImageUtils::toBase64Src('https://cdn.example.com/logo.png'))->toBe('');
 });
+
+test('a logo URL on another host is not read from the public disk', function () {
+    expect(ImageUtils::toBase64Src('https://other-host.example'.Storage::disk('public')->url('5/logo.png')))->toBe('');
+});
+
+test('a logo URL with a backslash is not read from the public disk', function () {
+    expect(ImageUtils::toBase64Src(url(Storage::disk('public')->url('5\\..\\5/logo.png'))))->toBe('');
+});
