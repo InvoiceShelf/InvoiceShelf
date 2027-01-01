@@ -2,12 +2,16 @@
 
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
+use App\Domains\Purchases\Contracts\ExpenseReceiptManager;
+use App\Domains\Purchases\Data\PendingExpenseReceipt;
 use App\Domains\Purchases\Http\Controllers\Company\ExpensesController;
 use App\Domains\Purchases\Http\Requests\ExpenseRequest;
 use App\Domains\Purchases\Models\Expense;
 use App\Domains\Taxation\Models\Tax;
 use App\Domains\Taxation\Models\TaxType;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\getJson;
@@ -160,6 +164,29 @@ test('update expense with EUR currency', function () {
         'base_amount' => $expense2['base_amount'],
     ]);
 });
+
+test('saving an expense keeps its receipt unless the form removes it', function (string $removed, bool $kept) {
+    Storage::fake('local');
+
+    $expense = Expense::factory()->create();
+    $upload = UploadedFile::fake()->create('receipt.pdf', 10, 'application/pdf');
+    app(ExpenseReceiptManager::class)->attach($expense, new PendingExpenseReceipt(
+        $upload->getPathname(),
+        $upload->getClientOriginalName(),
+    ));
+
+    // The expense form posts multipart data, so FormData sends the flag as a string.
+    postJson('api/v1/expenses/'.$expense->id, [
+        ...Expense::factory()->raw(),
+        '_method' => 'PUT',
+        'is_attachment_receipt_removed' => $removed,
+    ])->assertOk();
+
+    expect($expense->fresh()->getMedia('receipts'))->toHaveCount($kept ? 1 : 0);
+})->with([
+    'not removed' => ['false', true],
+    'removed' => ['true', false],
+]);
 
 test('creates receipt tax snapshots from configured tax types', function () {
     $companyId = User::find(1)->companies()->first()->id;
