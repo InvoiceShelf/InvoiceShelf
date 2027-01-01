@@ -204,7 +204,8 @@
     "step_of": "Schritt {step} von {count}",
     "actions_for": "Aktionen für {name}",
     "select_named": "{name} auswählen",
-    "about_page": "Über {page}"
+    "about_page": "Über {page}",
+    "powered_by": "Bereitgestellt von {brand}"
   },
   "dashboard": {
     "load_failed": "Die Übersicht konnte nicht geladen werden.",
@@ -979,7 +980,25 @@
     "sso_app_title": "Bei der InvoiceShelf-App auf {device} anmelden?",
     "sso_app_notice": "Fahren Sie nur fort, wenn Sie diese Anmeldung gerade selbst in der InvoiceShelf-App gestartet haben. Hat Ihnen jemand diesen Link geschickt, brechen Sie ab: Sonst würde sein Gerät bei Ihrem Konto angemeldet.",
     "sso_app_continue": "Fortfahren",
-    "sso_app_cancel": "Abbrechen"
+    "sso_app_cancel": "Abbrechen",
+    "welcome_heading": "Willkommen zurück",
+    "welcome_description": "Melden Sie sich an, um auf Ihr Konto zuzugreifen.",
+    "forgot_heading": "Passwort vergessen?",
+    "forgot_description": "Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link zum Zurücksetzen.",
+    "reset_heading": "Neues Passwort festlegen",
+    "reset_description": "Wählen Sie ein sicheres Passwort, um Ihr Konto zu schützen.",
+    "register_heading": "Konto erstellen",
+    "register_description": "Schließen Sie Ihre Registrierung ab, um loszulegen.",
+    "invitation_loading": "Einladungsdetails werden geladen …",
+    "invitation_invalid": "Ungültige Einladung",
+    "go_to_login": "Zur Anmeldung",
+    "already_registered": "Sie haben bereits ein Konto? Melden Sie sich an.",
+    "create_and_join": "Konto erstellen und beitreten",
+    "invitation_missing": "Es wurde kein Einladungstoken angegeben.",
+    "invitation_expired": "Diese Einladung ist ungültig oder abgelaufen.",
+    "invitation_description": "Sie wurden eingeladen, {company} als {role} beizutreten.",
+    "name": "Name",
+    "confirm_password": "Passwort bestätigen"
   },
   "client": {
     "connect_heading": "Stellen Sie eine Verbindung zu Ihrem Server her",

@@ -82,6 +82,8 @@
         @endif
 
         {{-- @json eats the line break after it, so these end in semicolons. --}}
+        window.auth_languages = @json(config('invoiceshelf.languages'));
+        window.auth_default_language = @json(config('invoiceshelf.auth_locale'));
         window.powered_by = @json(\App\Support\PoweredBy::clientState());
         window.source_url = @json(\App\Support\PoweredBy::sourceUrl());
         window.customer_portal_url = @json(\App\Support\Urls\CustomerUrl::portalUrl());

@@ -187,6 +187,12 @@ return [
     ],
 
     /*
+    * Optional default for the public web sign-in pages. An explicit browser
+    * selection overrides it; when unset, use the browser's preferred language.
+    */
+    'auth_locale' => env('INVOICESHELF_AUTH_LOCALE'),
+
+    /*
     * List of languages supported by InvoiceShelf.
     */
     'languages' => [

@@ -27,3 +27,12 @@ test('regional variants of left to right languages stay left to right', function
 
     expect(view('app')->render())->toContain('dir="ltr"')->toContain('lang="pt-BR"');
 });
+
+test('the app shell exposes configured sign-in languages without a user session', function () {
+    config(['invoiceshelf.auth_locale' => 'de']);
+
+    $html = view('app')->render();
+
+    expect($html)->toContain('window.auth_languages = ')
+        ->toContain('window.auth_default_language = "de";');
+});
