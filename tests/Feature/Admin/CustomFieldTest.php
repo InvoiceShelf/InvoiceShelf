@@ -106,3 +106,11 @@ test('a field with no options saves', function (mixed $options) {
     'an empty array, as the editor now sends' => [[]],
     'null, which an older client may still send' => [null],
 ]);
+
+test('rejects an unsupported custom field type', function () {
+    $data = CustomField::factory()->raw(['type' => 'UnsupportedType']);
+
+    postJson('api/v1/custom-fields', $data)
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['type']);
+});
