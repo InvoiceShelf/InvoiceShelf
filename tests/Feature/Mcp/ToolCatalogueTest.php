@@ -59,9 +59,9 @@ test('a read-only connection sees the read tools and a writing one sees them all
     $readTools = $this->tools->reject(fn (McpTool $tool) => $tool instanceof McpWriteTool)->keys()->sort()->values()->all();
 
     expect($read)->toBe($readTools)
-        ->and($readTools)->toHaveCount(18)
+        ->and($readTools)->toHaveCount(19)
         ->and($write)->toBe($this->tools->keys()->sort()->values()->all())
-        ->and($this->tools)->toHaveCount(39);
+        ->and($this->tools)->toHaveCount(40);
 });
 
 test('a tool is read-only exactly when it does not write', function () {
