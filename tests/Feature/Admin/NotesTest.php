@@ -91,3 +91,12 @@ test('cannot delete a note belonging to another company', function () {
 
     $this->assertModelExists($note);
 });
+
+test('rejects invalid note types, oversized body, and non-boolean is_default', function () {
+    postJson('/api/v1/notes', Note::factory()->raw([
+        'name' => str_repeat('n', 256),
+        'notes' => str_repeat('x', 65001),
+        'is_default' => 'maybe',
+    ]))->assertUnprocessable()
+        ->assertJsonValidationErrors(['name', 'notes', 'is_default']);
+});
