@@ -366,3 +366,20 @@ test('the archival format round trips, and off is a real choice', function () {
 
     getJson('/api/v1/pdf/config')->assertOk()->assertJson(['gotenberg_pdfa' => '']);
 });
+
+test('company settings reject invalid notification_email and time_zone', function () {
+    postJson('/api/v1/company/settings', [
+        'settings' => [
+            'notification_email' => 'not-an-email',
+            'time_zone' => 'Mars/Olympus_Mons',
+        ],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['settings.notification_email', 'settings.time_zone']);
+
+    postJson('/api/v1/company/settings', [
+        'settings' => [
+            'notification_email' => 'owner@example.com',
+            'time_zone' => 'UTC',
+        ],
+    ])->assertOk();
+});

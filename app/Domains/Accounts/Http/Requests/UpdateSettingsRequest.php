@@ -48,6 +48,8 @@ class UpdateSettingsRequest extends FormRequest
                 },
             ],
             'settings.pdf_filename_format' => ['nullable', 'string', 'max:255'],
+            'settings.notification_email' => ['sometimes', 'nullable', 'email', 'max:255'],
+            'settings.time_zone' => ['sometimes', 'nullable', 'timezone:all'],
             'settings.'.InvoicePaymentLinks::SETTING => ['nullable', 'string', 'max:'.InvoicePaymentLinks::MAX_LENGTH, new PaymentLink],
             'settings.'.InvoicePaymentLinks::QR_SETTING => ['sometimes', Rule::in(['YES', 'NO'])],
         ];
