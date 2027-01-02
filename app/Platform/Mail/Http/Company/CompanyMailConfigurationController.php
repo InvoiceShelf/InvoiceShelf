@@ -20,7 +20,9 @@ class CompanyMailConfigurationController extends Controller
     {
         $this->authorize('owner only');
 
-        return response()->json($this->mailConfigurationService->getDefaultConfig());
+        return response()->json(
+            $this->mailConfigurationService->getDefaultConfig($request->header('company'))
+        );
     }
 
     /**

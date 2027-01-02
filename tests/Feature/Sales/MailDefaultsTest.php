@@ -59,3 +59,17 @@ test('a payment receipt is sent the way the send dialog would prefill it', funct
         'body' => 'Thank you for payment {PAYMENT_NUMBER}.',
     ]);
 });
+
+test('a document is sent from the address of a company with its own mail server', function (string $defaults, string $document) {
+    CompanySetting::setSettings([
+        'use_custom_mail_config' => 'YES',
+        'company_from_mail' => 'accounts@company.test',
+    ], $this->companyId);
+    $record = $document::factory()->create(['company_id' => $this->companyId, 'customer_id' => $this->customer->id]);
+
+    expect(app($defaults)->for($record, 'en')['from'])->toBe('accounts@company.test');
+})->with([
+    'an invoice' => [InvoiceMailDefaults::class, Invoice::class],
+    'an estimate' => [EstimateMailDefaults::class, Estimate::class],
+    'a payment receipt' => [PaymentMailDefaults::class, Payment::class],
+]);

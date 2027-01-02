@@ -24,7 +24,7 @@ final class PaymentMailDefaults
     public function for(Payment $payment, string $locale): array
     {
         return [
-            'from' => $this->mailConfigurator->getDefaultConfig()['from_mail'] ?? null,
+            'from' => $this->mailConfigurator->getDefaultConfig($payment->company_id)['from_mail'] ?? null,
             'to' => $payment->customer?->email,
             'cc' => null,
             'bcc' => null,

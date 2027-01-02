@@ -18,10 +18,10 @@ interface MailConfigurator
     public function getCompanySettingKeys(): array;
 
     /**
-     * The sender the send dialogs prefill: the configured from name and
-     * address.
+     * The sender the send dialogs prefill: the company's own when it uses its
+     * own mail configuration, the installation's otherwise.
      *
      * @return array{from_name: mixed, from_mail: mixed}
      */
-    public function getDefaultConfig(): array;
+    public function getDefaultConfig(int|string $companyId): array;
 }
