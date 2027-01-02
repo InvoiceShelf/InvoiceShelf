@@ -24,7 +24,7 @@ final class InvoiceMailDefaults
     public function for(Invoice $invoice, string $locale): array
     {
         return [
-            'from' => $this->mailConfigurator->getDefaultConfig()['from_mail'] ?? null,
+            'from' => $this->mailConfigurator->getDefaultConfig($invoice->company_id)['from_mail'] ?? null,
             'to' => $invoice->customer?->email,
             'cc' => null,
             'bcc' => null,

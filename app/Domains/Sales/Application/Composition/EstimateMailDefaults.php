@@ -24,7 +24,7 @@ final class EstimateMailDefaults
     public function for(Estimate $estimate, string $locale): array
     {
         return [
-            'from' => $this->mailConfigurator->getDefaultConfig()['from_mail'] ?? null,
+            'from' => $this->mailConfigurator->getDefaultConfig($estimate->company_id)['from_mail'] ?? null,
             'to' => $estimate->customer?->email,
             'cc' => null,
             'bcc' => null,

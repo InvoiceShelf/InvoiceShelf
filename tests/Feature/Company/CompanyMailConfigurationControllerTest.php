@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
 use App\Platform\Mail\Application\MailConfigurationService;
@@ -245,4 +246,62 @@ test('smtp settings save with the optional fields left blank', function () {
         'option' => 'company_mail_timeout',
         'value' => '',
     ]);
+});
+
+test('the send dialogs prefill the sender of a company with its own mail server', function (bool $managed) {
+    config([
+        'managed.enabled' => $managed,
+        'mail.from.name' => 'Installation',
+        'mail.from.address' => 'installation@example.com',
+    ]);
+    CompanySetting::setSettings([
+        'use_custom_mail_config' => 'YES',
+        'company_from_name' => 'Company Mailer',
+        'company_from_mail' => 'company@example.com',
+    ], $this->companyId);
+
+    getJson('/api/v1/company/mail/config')
+        ->assertOk()
+        ->assertExactJson(['from_name' => 'Company Mailer', 'from_mail' => 'company@example.com']);
+})->with([
+    'ordinary install' => false,
+    'managed install' => true,
+]);
+
+test('the send dialogs prefill the installation sender otherwise', function (array $settings) {
+    config(['mail.from.name' => 'Installation', 'mail.from.address' => 'installation@example.com']);
+    CompanySetting::setSettings($settings, $this->companyId);
+
+    getJson('/api/v1/company/mail/config')
+        ->assertOk()
+        ->assertExactJson(['from_name' => 'Installation', 'from_mail' => 'installation@example.com']);
+})->with([
+    'nothing configured' => [[]],
+    'own mail server switched off' => [[
+        'use_custom_mail_config' => 'NO',
+        'company_from_name' => 'Company Mailer',
+        'company_from_mail' => 'company@example.com',
+    ]],
+    'blank sender' => [[
+        'use_custom_mail_config' => 'YES',
+        'company_from_name' => '',
+        'company_from_mail' => '',
+    ]],
+]);
+
+test('the send dialogs never prefill the sender of another company', function () {
+    config(['mail.from.address' => 'installation@example.com']);
+    CompanySetting::setSettings([
+        'use_custom_mail_config' => 'YES',
+        'company_mail_driver' => 'smtp',
+        'company_from_mail' => 'company@example.com',
+    ], $this->companyId);
+    $other = Company::factory()->create(['owner_id' => 1]);
+    User::find(1)->companies()->attach($other->id);
+
+    app(MailConfigurationService::class)->applyCompanyConfig($this->companyId);
+
+    getJson('/api/v1/company/mail/config', ['company' => $other->id])
+        ->assertOk()
+        ->assertJsonPath('from_mail', 'installation@example.com');
 });
